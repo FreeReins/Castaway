@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Castaway.Emit;
 using Castaway.Model;
 using Castaway.Parsing;
@@ -9,8 +8,10 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Castaway;
 
 /// <summary>
-/// Writes mapping methods for every class with <c>[MapsTo]</c>. Each class is read into a cacheable model; the
-/// models are then combined, so a property whose type has its own mapping can call it.
+/// Writes mapping methods for every class with <c>[MapsTo]</c>. Each class is read into a cacheable model. The
+/// code for one class depends only on its own model and on the methods of other classes that it calls, so an edit
+/// rewrites only the files it affects. Diagnostics come from a separate output that keeps source locations, so
+/// moving lines updates them without rewriting any file.
 /// </summary>
 [Generator(LanguageNames.CSharp)]
 public sealed class MapperGenerator : IIncrementalGenerator
@@ -21,55 +22,85 @@ public sealed class MapperGenerator : IIncrementalGenerator
 
         var mappings = context.SyntaxProvider
             .ForAttributeWithMetadataName(KnownNames.MapsTo, static (node, _) => node is TypeDeclarationSyntax, static (syntax, token) => MappingParser.Parse(syntax, token))
+            .Where(static model => model is not null)
+            .Select(static (model, _) => model!)
             .WithTrackingName(TrackingNames.Mappings);
 
-        var allMappings = mappings
-            .Collect()
-            .Select(static (models, _) => new EquatableArray<MappingModel>([.. models]))
-            .WithTrackingName(TrackingNames.AllMappings);
+        var emitModels = mappings
+            .Select(static (model, _) => model.ForEmit())
+            .WithTrackingName(TrackingNames.EmitModels);
 
-        var options = context.CompilationProvider
-            .Combine(context.ParseOptionsProvider)
-            .Select(static (pair, _) => ReadOptions(pair.Left, pair.Right))
-            .WithTrackingName(TrackingNames.Options);
+        var options = Options(context);
 
-        var inputs = mappings
-            .Combine(allMappings)
+        var methodTable = emitModels
             .Combine(options)
+            .Select(static (input, _) => MethodTable.Entries(input.Left, input.Right))
+            .Collect()
+            .Select(static (parts, _) => MethodTable.Join(parts))
+            .WithTrackingName(TrackingNames.MethodTable);
+
+        var classNames = emitModels
+            .Select(static (model, _) => model.GeneratedName)
+            .Collect()
+            .Select(static (names, _) => new EquatableArray<GeneratedName>([.. names]))
+            .WithTrackingName(TrackingNames.ClassNames);
+
+        var inputs = emitModels
+            .Combine(methodTable)
+            .Combine(classNames)
+            .Combine(options)
+            .Select(static (input, _) => EmitInput.Create(input.Left.Left.Left, input.Left.Left.Right, input.Left.Right, input.Right))
             .WithTrackingName(TrackingNames.Inputs);
 
-        context.RegisterSourceOutput(inputs, static (output, input) => Write(output, input.Left.Left, input.Left.Right, input.Right));
+        var checks = mappings
+            .Combine(methodTable)
+            .Combine(classNames)
+            .Combine(options)
+            .Select(static (input, _) => EmitInput.Create(input.Left.Left.Left, input.Left.Left.Right, input.Left.Right, input.Right))
+            .WithTrackingName(TrackingNames.Checks);
+
+        context.RegisterSourceOutput(inputs, static (output, input) => Write(output, input));
+        context.RegisterSourceOutput(checks, static (output, input) => MappingChecks.Run(input).ForEach(output.ReportDiagnostic));
     }
 
-    private static void Write(SourceProductionContext output, MappingModel model, EquatableArray<MappingModel> allMappings, GeneratorOptions options)
+    private static void Write(SourceProductionContext output, EmitInput input)
     {
-        foreach (var diagnostic in model.Diagnostics)
+        if (input.Model.Pairs.Count > 0 && input.ClashesWith is null)
         {
-            output.ReportDiagnostic(diagnostic.ToDiagnostic());
+            output.AddSource(input.Model.HintName, MappingEmitter.Emit(input));
         }
-
-        if (model.Pairs.Count == 0)
-        {
-            return;
-        }
-
-        var diagnostics = new List<Diagnostic>();
-        var text = MappingEmitter.Emit(model, new MethodTable(allMappings, options), options, diagnostics);
-        diagnostics.ForEach(output.ReportDiagnostic);
-        output.AddSource(model.HintName, text);
     }
 
-    private static GeneratorOptions ReadOptions(Compilation compilation, ParseOptions parseOptions)
+    /// <summary>
+    /// Settings from three cheap sources: <c>[assembly: MapperDefaults]</c> (found like any other attribute, so other
+    /// edits don't read it again), the language version, and which framework types exist.
+    /// </summary>
+    private static IncrementalValueProvider<GeneratorOptions> Options(IncrementalGeneratorInitializationContext context)
     {
-        var defaults = AttributeReader.Find(compilation.Assembly, KnownNames.MapperDefaults);
-        var marshal = compilation.GetTypeByMetadataName("System.Runtime.InteropServices.CollectionsMarshal");
-        var useMarshal = marshal is not null
-            && compilation.IsSymbolAccessibleWithin(marshal, compilation.Assembly)
-            && !marshal.GetMembers("SetCount").IsEmpty;
-        return new GeneratorOptions(
-            ToMethod: AttributeReader.Named(defaults, "ToMethod") as string,
-            FromMethod: AttributeReader.Named(defaults, "FromMethod") as string,
-            UseCollectionsMarshal: useMarshal,
-            UseNullableSyntax: ((CSharpParseOptions)parseOptions).LanguageVersion >= LanguageVersion.CSharp8);
+        var defaults = context.SyntaxProvider
+            .ForAttributeWithMetadataName(
+                KnownNames.MapperDefaults,
+                static (node, _) => node is CompilationUnitSyntax,
+                static (syntax, _) => (To: AttributeReader.Named(syntax.Attributes[0], "ToMethod") as string, From: AttributeReader.Named(syntax.Attributes[0], "FromMethod") as string))
+            .Collect()
+            .Select(static (found, _) => found.IsEmpty ? default : found[0]);
+
+        var nullable = context.ParseOptionsProvider
+            .Select(static (parse, _) => ((CSharpParseOptions)parse).LanguageVersion >= LanguageVersion.CSharp8);
+
+        var framework = context.CompilationProvider
+            .Select(static (compilation, _) => FrameworkFeatures.Read(compilation));
+
+        return defaults
+            .Combine(nullable)
+            .Combine(framework)
+            .Select(static (input, _) => new GeneratorOptions(
+                ToMethod: input.Left.Left.To,
+                FromMethod: input.Left.Left.From,
+                UseCollectionsMarshal: input.Right.CollectionsMarshal,
+                UseNullableSyntax: input.Left.Right,
+                UseSetCapacity: input.Right.SetCapacity,
+                UseNonEnumeratedCount: input.Right.NonEnumeratedCount))
+            .WithTrackingName(TrackingNames.Options);
     }
 }

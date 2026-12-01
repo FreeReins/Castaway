@@ -60,6 +60,11 @@ internal static class Diagnostics
         "[MapWith] on both properties",
         "{0} and {1} both have [MapWith]. Keep it on one of them.");
 
+    public static readonly DiagnosticDescriptor ClassNameClash = Error(
+        "CAST012",
+        "Two types would get the same mapping class",
+        "Castaway would write a class named {0} for both {1} and {2}. Rename one of the types.");
+
     private static DiagnosticDescriptor Error(string id, string title, string message) =>
         new(id, title, message, "Castaway", DiagnosticSeverity.Error, isEnabledByDefault: true);
 }

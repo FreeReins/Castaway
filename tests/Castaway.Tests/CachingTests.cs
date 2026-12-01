@@ -17,7 +17,7 @@ public class CachingTests
             new CSharpParseOptions(LanguageVersion.Latest)));
         var result = driver.RunGenerators(edited).GetRunResult().Results[0];
 
-        foreach (var step in new[] { TrackingNames.Mappings, TrackingNames.AllMappings, TrackingNames.Options, TrackingNames.Inputs })
+        foreach (var step in new[] { TrackingNames.Mappings, TrackingNames.MethodTable, TrackingNames.ClassNames, TrackingNames.Options, TrackingNames.Inputs })
         {
             var reasons = result.TrackedSteps[step]
                 .SelectMany(s => s.Outputs)
@@ -43,5 +43,42 @@ public class CachingTests
 
         var reasons = result.TrackedSteps[TrackingNames.Mappings].SelectMany(s => s.Outputs).Select(o => o.Reason);
         await Assert.That(reasons).Contains(IncrementalStepRunReason.Modified);
+    }
+
+    [Test]
+    public async Task A_blank_line_above_a_mapping_rewrites_nothing()
+    {
+        var reasons = InputReasons(Sources.Nested, text => "\n" + text);
+        await Assert.That(reasons).IsNotEmpty();
+        await Assert.That(reasons.All(r => r is IncrementalStepRunReason.Cached or IncrementalStepRunReason.Unchanged)).IsTrue()
+            .Because($"inputs reported {string.Join(", ", reasons)}");
+    }
+
+    [Test]
+    public async Task A_mapping_edit_rewrites_only_that_mapping()
+    {
+        var reasons = InputReasons(Sources.Nested, text => text
+            .Replace("public class OrderEntity\n    {", "public class OrderEntity\n    {\n        public int Added { get; set; }")
+            .Replace("public class Order\n    {", "public class Order\n    {\n        public int Added { get; set; }"));
+        await Assert.That(reasons.Count(r => r == IncrementalStepRunReason.Modified)).IsEqualTo(1)
+            .Because($"inputs reported {string.Join(", ", reasons)}");
+        await Assert.That(reasons.Count(r => r is IncrementalStepRunReason.Cached or IncrementalStepRunReason.Unchanged)).IsEqualTo(reasons.Count - 1);
+    }
+
+    /// <summary>Runs the generator, edits the one source file, runs again, and returns why each file's input ran.</summary>
+    private static List<IncrementalStepRunReason> InputReasons(string source, Func<string, string> edit)
+    {
+        var compilation = GeneratorHarness.Compilation(source);
+        var driver = GeneratorHarness.Driver().RunGenerators(compilation);
+        var tree = compilation.SyntaxTrees.Single();
+        var edited = edit(tree.GetText().ToString());
+        if (edited == tree.GetText().ToString())
+        {
+            throw new InvalidOperationException("The edit changed nothing.");
+        }
+
+        var newTree = tree.WithChangedText(Microsoft.CodeAnalysis.Text.SourceText.From(edited));
+        var result = driver.RunGenerators(compilation.ReplaceSyntaxTree(tree, newTree)).GetRunResult().Results[0];
+        return result.TrackedSteps[TrackingNames.Inputs].SelectMany(s => s.Outputs).Select(o => o.Reason).ToList();
     }
 }

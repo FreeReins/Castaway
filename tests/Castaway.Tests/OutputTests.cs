@@ -1,3 +1,4 @@
+using Castaway.Emit;
 using Microsoft.CodeAnalysis.CSharp;
 
 namespace Castaway.Tests;
@@ -48,11 +49,19 @@ public class OutputTests
     {
         await Assert.That(string.Join("\n", run.GeneratorDiagnostics)).IsEmpty();
         await Assert.That(string.Join("\n", run.CompileDiagnostics)).IsEmpty();
+        var text = WithoutVersion(run.MappingText);
         if (ExpectedFiles.Updating)
         {
-            ExpectedFiles.Write(name, run.MappingText);
+            ExpectedFiles.Write(name, text);
         }
 
-        await Assert.That(run.MappingText).IsEqualTo(ExpectedFiles.Read(name));
+        await Assert.That(text).IsEqualTo(ExpectedFiles.Read(name));
     }
+
+    /// <summary>
+    /// Puts {version} where the generator stamps its own version, which the release workflow sets, so the expected
+    /// files hold none. A stamp that isn't the assembly's version stays as it is and fails the comparison.
+    /// </summary>
+    private static string WithoutVersion(string code) =>
+        code.Replace($"GeneratedCode(\"Castaway\", \"{MappingEmitter.Version}\")", "GeneratedCode(\"Castaway\", \"{version}\")");
 }

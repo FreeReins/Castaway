@@ -123,6 +123,7 @@ internal static class MemberClassifier
             DestinationShape: destinationShape,
             SourceTypeName: TypeFacts.NonNullCodeName(from),
             SourceItemKey: sourceItem is null ? null : TypeFacts.Key(sourceItem),
+            SourceItemName: sourceItem is null ? null : TypeFacts.CodeName(sourceItem),
             DestinationItemKey: destinationItem is null ? null : TypeFacts.Key(destinationItem),
             DestinationItemName: destinationItem is null ? null : TypeFacts.CodeName(destinationItem),
             CheckNull: TypeFacts.IsNullable(from) && TypeFacts.IsNullable(to),

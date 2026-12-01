@@ -1,5 +1,9 @@
 # Castaway
 
+[![NuGet](https://img.shields.io/nuget/v/Castaway?logo=nuget&label=NuGet)](https://www.nuget.org/packages/Castaway)
+[![Release](https://github.com/FreeReins/Castaway/actions/workflows/release.yml/badge.svg)](https://github.com/FreeReins/Castaway/actions/workflows/release.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/FreeReins/Castaway/blob/main/LICENSE)
+
 Castaway writes your object-mapping code for you, at compile time. Put `[MapsTo(typeof(Target))]` on a class and
 the compiler gets plain extension methods that copy every property both ways. There's no reflection, no run-time
 configuration and no run-time dependency. A property with no match is a build error, not a silent gap.
@@ -13,7 +17,8 @@ because it's the same code you'd write by hand (see [Performance](#performance))
 dotnet add package Castaway
 ```
 
-The package is a development dependency: it runs in the compiler and isn't copied to your output.
+This adds the latest version. The package is a development dependency: it runs in the compiler and isn't copied to
+your output.
 
 It works in any project built with the .NET 8 SDK or later (Visual Studio 17.8+), **whatever the project
 targets**: .NET 5 to 10, .NET Framework, netstandard2.0 or 2.1. The generated code is C# 7.3, and newer
@@ -39,7 +44,7 @@ var back = product.ToProductEntity();    // Product -> ProductEntity
 
 Castaway writes a static class `ProductEntityMapping` beside `ProductEntity`. It's public if both types are public,
 and internal otherwise. `ReviewEntity` needs its own `[MapsTo]`, and the generated code calls it for each review.
-[samples/](samples/) has a complete example.
+[samples/](https://github.com/FreeReins/Castaway/tree/main/samples) has a complete example.
 
 ## Features
 
@@ -76,6 +81,25 @@ Every problem is a build error with a message that says what to do.
 | CAST009 | `[MapWith]` gives no method for the way back on a two-way mapping |
 | CAST010 | Two mappings would make methods with the same name and parameter |
 | CAST011 | Both properties of a pair have `[MapWith]` |
+| CAST012 | Two types would get a mapping class with the same name (a nested `Outer.Inner` and a type `OuterInner`) |
+
+## Seeing the generated code
+
+Go To Definition on a mapping method opens the generated file. To keep the files on disk (to read in review or
+diff after an upgrade), add this to the project file:
+
+```xml
+<PropertyGroup>
+  <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+  <CompilerGeneratedFilesOutputPath>Generated</CompilerGeneratedFilesOutputPath>
+</PropertyGroup>
+<ItemGroup>
+  <Compile Remove="Generated/**" />
+</ItemGroup>
+```
+
+Each class with `[MapsTo]` gets its own file. The generator rewrites a file only when that class, or a mapping it
+calls, changes, so it stays out of the way of the editor in large projects.
 
 ## Performance
 
@@ -99,6 +123,18 @@ For a flat object, Castaway is the same code you'd write by hand. For lists it's
 hand-written loop at 20 items and 11% faster at 500, because it fills the new list through a span instead of
 calling `Add` for each item. For a one-item list that setup costs a few nanoseconds.
 
+Collections read through an interface (`IEnumerable<T>`, `IReadOnlyList<T>` and the like) usually hold a list or
+an array underneath. Castaway checks for those and reads them directly, sizes the result from the count when it's
+known (including `Enumerable.TryGetNonEnumeratedCount` on .NET 6+), creates sets at their final size where the
+framework allows it, and returns the shared `Array.Empty<T>()` for an empty array. "Shapes" maps an
+`IEnumerable<T>` to an array, an `IReadOnlyList<T>` to a list, a list to a set, and an empty list, compared with
+the loops most people write by hand:
+
+| Shapes | Hand-written | Castaway | Allocated (hand-written / Castaway) |
+|---|---:|---:|---:|
+| 20 items each | 1,171 ns | **957 ns** | 4.52 KB / **3.91 KB** |
+| 500 items each | 24,173 ns | **23,044 ns** | 96.84 KB / **88.63 KB** |
+
 AutoMapper isn't in the comparison: from version 15 it's commercially licensed, and every earlier (MIT-licensed)
 version has open security advisories.
 
@@ -119,9 +155,19 @@ dotnet run -c Release --project benchmarks/Castaway.Benchmarks -- --filter '*'
 - Run-time configuration (by design: everything is decided at compile time)
 - Object graphs with cycles
 
+## Versions
+
+Castaway follows [semantic versioning](https://semver.org). Versions aren't written in the code: every merge to
+`main` that fixes or adds something is released to NuGet straight away, and its version comes from the commit
+messages (a fix is a patch, a feature is a minor version, a breaking change is a major one). While the version is
+below 1.0, a breaking change raises the minor version.
+
+What changed in each version is in the [releases](https://github.com/FreeReins/Castaway/releases), and the generated code says which version wrote it
+in its `[GeneratedCode]` attribute.
+
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Run `scripts/check.sh` before opening a pull request.
+See [CONTRIBUTING.md](https://github.com/FreeReins/Castaway/blob/main/CONTRIBUTING.md). Run `scripts/check.sh` before opening a pull request.
 
 ## Support the project
 
@@ -129,4 +175,4 @@ If Castaway saves you time, you can [buy me a coffee](https://buymeacoffee.com/s
 
 ## License
 
-[MIT](LICENSE)
+[MIT](https://github.com/FreeReins/Castaway/blob/main/LICENSE)

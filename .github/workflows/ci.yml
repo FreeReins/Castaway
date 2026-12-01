@@ -1,0 +1,79 @@
+# Checks every pull request: the build (no warnings), every test, line coverage of src/ (at least 90%), and the NuGet
+# package, installed into a new project from the .nupkg (.github/scripts/check-package.sh). The "checks" job passes
+# only when all of them do; it is the check the main branch ruleset requires, so Dependabot's auto-merge waits for it
+# (see CONTRIBUTING.md, Releases).
+# The "changes" job skips the build when the pull request can't affect it: one that only changes Markdown (other than
+# README.md, which is the package's page), workflows or agent files. A skipped check still counts as passed, so a pull
+# request that only edits CONTRIBUTING.md isn't held up.
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # dorny/paths-filter reads the pull request's changed files. With predicate-quantifier "every", a file counts only
+  # when it matches every pattern of a filter, so the "!" patterns leave files out.
+  changes:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      build: ${{ github.event_name != 'pull_request' || steps.filter.outputs.code == 'true' || steps.filter.outputs.readme == 'true' || steps.filter.outputs.ci == 'true' || steps.filter.outputs.package == 'true' }}
+    steps:
+      - id: filter
+        if: github.event_name == 'pull_request'
+        uses: dorny/paths-filter@v4
+        with:
+          predicate-quantifier: every
+          filters: |
+            code:
+              - '**'
+              - '!**/*.md'
+              - '!.github/**'
+              - '!.claude/**'
+            # The package page on nuget.org is the README, so the package is built again when it changes.
+            readme:
+              - 'README.md'
+            ci:
+              - '.github/workflows/ci.yml'
+            package:
+              - '.github/scripts/check-package.sh'
+
+  build:
+    needs: changes
+    if: needs.changes.outputs.build == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+      - name: Build, test and measure coverage
+        run: scripts/check.sh --coverage
+      - name: Pack
+        run: dotnet pack src/Castaway -c Release -o artifacts/package -nologo -p:ContinuousIntegrationBuild=true
+      - name: Check the package installs and works
+        run: .github/scripts/check-package.sh artifacts/package/Castaway.*.nupkg
+
+  checks:
+    if: always()
+    needs: [changes, build]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Every check passed
+        run: |
+          if [[ "$RESULTS" == *failure* || "$RESULTS" == *cancelled* ]]; then
+            echo "A check didn't pass: $RESULTS"
+            exit 1
+          fi
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}

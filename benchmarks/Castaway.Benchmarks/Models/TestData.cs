@@ -22,9 +22,19 @@ public static class TestData
         Id = 7,
         PlacedAt = new DateTime(2026, 12, 1),
         Customer = new Customer { Id = 1, Name = "Ada", Email = "ada@example.com" },
-        Lines = Enumerable.Range(0, lines)
-            .Select(i => new OrderLine { ProductId = i, ProductName = "Product " + i, Quantity = i % 5, UnitPrice = i * 1.25m })
-            .ToList(),
+        Lines = Lines(lines),
         Tags = ["gift", "express", "fragile"],
     };
+
+    public static BasketEntity Basket(int lines = 20) => new()
+    {
+        Lazy = Lines(lines),
+        Indexed = Lines(lines),
+        Unique = Lines(lines),
+        Empty = [],
+    };
+
+    private static List<OrderLine> Lines(int count) => Enumerable.Range(0, count)
+        .Select(i => new OrderLine { ProductId = i, ProductName = "Product " + i, Quantity = i % 5, UnitPrice = i * 1.25m })
+        .ToList();
 }

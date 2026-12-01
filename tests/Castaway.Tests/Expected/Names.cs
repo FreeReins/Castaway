@@ -4,7 +4,7 @@
 namespace Names
 {
     /// <summary>Maps NoteEntity to and from other types. Written by Castaway.</summary>
-    [global::System.CodeDom.Compiler.GeneratedCode("Castaway", "0.1.0")]
+    [global::System.CodeDom.Compiler.GeneratedCode("Castaway", "{version}")]
     [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     public static class NoteEntityMapping
     {
@@ -35,7 +35,7 @@ namespace Names
 namespace Names
 {
     /// <summary>Maps Page to and from other types. Written by Castaway.</summary>
-    [global::System.CodeDom.Compiler.GeneratedCode("Castaway", "0.1.0")]
+    [global::System.CodeDom.Compiler.GeneratedCode("Castaway", "{version}")]
     [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     public static class PageMapping
     {
@@ -57,7 +57,7 @@ namespace Names
 namespace Names
 {
     /// <summary>Maps Report to and from other types. Written by Castaway.</summary>
-    [global::System.CodeDom.Compiler.GeneratedCode("Castaway", "0.1.0")]
+    [global::System.CodeDom.Compiler.GeneratedCode("Castaway", "{version}")]
     [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     public static class ReportMapping
     {
@@ -79,7 +79,7 @@ namespace Names
 namespace Names
 {
     /// <summary>Maps TagEntity to and from other types. Written by Castaway.</summary>
-    [global::System.CodeDom.Compiler.GeneratedCode("Castaway", "0.1.0")]
+    [global::System.CodeDom.Compiler.GeneratedCode("Castaway", "{version}")]
     [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     internal static class TagEntityMapping
     {

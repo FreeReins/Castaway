@@ -3,7 +3,7 @@
 namespace Old
 {
     /// <summary>Maps Item to and from other types. Written by Castaway.</summary>
-    [global::System.CodeDom.Compiler.GeneratedCode("Castaway", "0.1.0")]
+    [global::System.CodeDom.Compiler.GeneratedCode("Castaway", "{version}")]
     [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     public static class ItemMapping
     {
@@ -13,9 +13,9 @@ namespace Old
             return new global::Old.ItemDto
             {
                 Name = source.Name,
-                Tags = source.Tags == null ? null : global::System.Linq.Enumerable.ToArray(source.Tags),
-                Parts = source.Parts == null ? null : MapCollection1(source.Parts),
-                Main = source.Main == null ? null : global::Old.PartMapping.ToPartDto(source.Main),
+                Tags = source.Tags is null ? null : global::System.Linq.Enumerable.ToArray(source.Tags),
+                Parts = source.Parts is null ? null : MapCollection1(source.Parts),
+                Main = source.Main is null ? null : global::Old.PartMapping.ToPartDto(source.Main),
             };
         }
 
@@ -25,9 +25,9 @@ namespace Old
             return new global::Old.Item
             {
                 Name = source.Name,
-                Tags = source.Tags == null ? null : new global::System.Collections.Generic.List<string>(source.Tags),
-                Parts = source.Parts == null ? null : MapCollection2(source.Parts),
-                Main = source.Main == null ? null : global::Old.PartMapping.ToPart(source.Main),
+                Tags = source.Tags is null ? null : new global::System.Collections.Generic.List<string>(source.Tags),
+                Parts = source.Parts is null ? null : MapCollection2(source.Parts),
+                Main = source.Main is null ? null : global::Old.PartMapping.ToPart(source.Main),
             };
         }
 
@@ -41,7 +41,7 @@ namespace Old
             for (var i = 0; i < items.Length; i++)
             {
                 var item = items[i];
-                target[i] = item == null ? null : global::Old.PartMapping.ToPartDto(item);
+                target[i] = item is null ? null : global::Old.PartMapping.ToPartDto(item);
             }
             return result;
         }
@@ -56,7 +56,7 @@ namespace Old
             for (var i = 0; i < items.Length; i++)
             {
                 var item = items[i];
-                target[i] = item == null ? null : global::Old.PartMapping.ToPart(item);
+                target[i] = item is null ? null : global::Old.PartMapping.ToPart(item);
             }
             return result;
         }
@@ -69,7 +69,7 @@ namespace Old
 namespace Old
 {
     /// <summary>Maps Part to and from other types. Written by Castaway.</summary>
-    [global::System.CodeDom.Compiler.GeneratedCode("Castaway", "0.1.0")]
+    [global::System.CodeDom.Compiler.GeneratedCode("Castaway", "{version}")]
     [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     public static class PartMapping
     {

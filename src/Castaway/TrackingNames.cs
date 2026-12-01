@@ -4,7 +4,10 @@ namespace Castaway;
 internal static class TrackingNames
 {
     public const string Mappings = nameof(Mappings);
-    public const string AllMappings = nameof(AllMappings);
+    public const string EmitModels = nameof(EmitModels);
+    public const string MethodTable = nameof(MethodTable);
+    public const string ClassNames = nameof(ClassNames);
     public const string Options = nameof(Options);
     public const string Inputs = nameof(Inputs);
+    public const string Checks = nameof(Checks);
 }

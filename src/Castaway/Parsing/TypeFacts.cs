@@ -183,12 +183,44 @@ internal static class TypeFacts
         SpecialType.System_Collections_Generic_ICollection_T => CollectionShape.ICollection,
         SpecialType.System_Collections_Generic_IReadOnlyList_T => CollectionShape.IReadOnlyList,
         SpecialType.System_Collections_Generic_IReadOnlyCollection_T => CollectionShape.IReadOnlyCollection,
-        _ => definition.ToDisplayString() switch
-        {
-            "System.Collections.Generic.List<T>" => CollectionShape.List,
-            "System.Collections.Generic.HashSet<T>" => CollectionShape.HashSet,
-            "System.Collections.Generic.ISet<T>" => CollectionShape.ISet,
-            _ => CollectionShape.None,
-        },
+        _ when IsNamed(definition, "System.Collections.Generic.List`1") => CollectionShape.List,
+        _ when IsNamed(definition, "System.Collections.Generic.HashSet`1") => CollectionShape.HashSet,
+        _ when IsNamed(definition, "System.Collections.Generic.ISet`1") => CollectionShape.ISet,
+        _ => CollectionShape.None,
     };
+
+    /// <summary>
+    /// True when <paramref name="type"/> is the top-level type with the full metadata name <paramref name="fullName"/>
+    /// (for example <c>System.Collections.Generic.List`1</c>). Compares name parts in place, so it allocates nothing.
+    /// </summary>
+    public static bool IsNamed(INamedTypeSymbol? type, string fullName)
+    {
+        if (type is null || type.ContainingType is not null)
+        {
+            return false;
+        }
+
+        var start = fullName.LastIndexOf('.') + 1;
+        if (!NameMatches(type.MetadataName, fullName, start, fullName.Length))
+        {
+            return false;
+        }
+
+        var ns = type.ContainingNamespace;
+        for (var end = start - 1; end > 0; end = start - 1)
+        {
+            start = fullName.LastIndexOf('.', end - 1) + 1;
+            if (ns is null || ns.IsGlobalNamespace || !NameMatches(ns.Name, fullName, start, end))
+            {
+                return false;
+            }
+
+            ns = ns.ContainingNamespace;
+        }
+
+        return ns is null || ns.IsGlobalNamespace;
+    }
+
+    private static bool NameMatches(string name, string text, int start, int end) =>
+        name.Length == end - start && string.CompareOrdinal(name, 0, text, start, name.Length) == 0;
 }

@@ -10,9 +10,19 @@ namespace Castaway.Parsing;
 /// <summary>Reads a class with <c>[MapsTo]</c> into a <see cref="MappingModel"/>.</summary>
 internal static class MappingParser
 {
-    public static MappingModel Parse(GeneratorAttributeSyntaxContext context, CancellationToken token)
+    /// <summary>
+    /// The model for the type, or null when this is a later part of a partial type: the part with the first
+    /// <c>[MapsTo]</c> reads every part's attributes, so the type gets one model and one file.
+    /// </summary>
+    public static MappingModel? Parse(GeneratorAttributeSyntaxContext context, CancellationToken token)
     {
         var source = (INamedTypeSymbol)context.TargetSymbol;
+        var attributes = MapsToAttributes(source);
+        if (!IsFirstPart(context.TargetNode, attributes))
+        {
+            return null;
+        }
+
         var compilation = (CSharpCompilation)context.SemanticModel.Compilation;
         var diagnostics = new List<DiagnosticInfo>();
         var pairs = new List<PairModel>();
@@ -26,12 +36,14 @@ internal static class MappingParser
 
         var ns = source.ContainingNamespace.IsGlobalNamespace ? null : source.ContainingNamespace.ToDisplayString();
         var className = string.Concat(chain) + "Mapping";
-        var hintName = (ns is null ? string.Empty : ns + ".") + className + ".g.cs";
+
+        // Dots between containing types keep Outer.Inner and OuterInner apart, so two files never share a name.
+        var hintName = (ns is null ? string.Empty : ns + ".") + string.Join(".", chain) + "Mapping.g.cs";
         var isPublic = true;
 
         if (Check(source, location, diagnostics, ref isPublic))
         {
-            foreach (var attribute in context.Attributes)
+            foreach (var attribute in attributes)
             {
                 token.ThrowIfCancellationRequested();
                 if (AttributeReader.Argument(attribute, 0) is INamedTypeSymbol { TypeKind: not TypeKind.Error } target)
@@ -51,8 +63,30 @@ internal static class MappingParser
             hintName,
             isPublic,
             source.Name,
+            string.Join(".", chain),
             new EquatableArray<PairModel>([.. pairs]),
-            new EquatableArray<DiagnosticInfo>([.. diagnostics]));
+            new EquatableArray<DiagnosticInfo>([.. diagnostics]),
+            location);
+    }
+
+    private static List<AttributeData> MapsToAttributes(INamedTypeSymbol source)
+    {
+        var result = new List<AttributeData>();
+        foreach (var attribute in source.GetAttributes())
+        {
+            if (TypeFacts.IsNamed(attribute.AttributeClass, KnownNames.MapsTo))
+            {
+                result.Add(attribute);
+            }
+        }
+
+        return result;
+    }
+
+    private static bool IsFirstPart(SyntaxNode node, List<AttributeData> attributes)
+    {
+        var first = attributes.Count == 0 ? null : attributes[0].ApplicationSyntaxReference;
+        return first is null || (first.SyntaxTree == node.SyntaxTree && node.Span.Contains(first.Span));
     }
 
     private static bool Check(INamedTypeSymbol type, LocationInfo? location, List<DiagnosticInfo> diagnostics, ref bool isPublic)

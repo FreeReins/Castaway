@@ -28,6 +28,17 @@ public static class MapperCheck
                 throw new InvalidOperationException($"{Names[i]} shares the tags list with its source instead of copying it.");
             }
         }
+
+        var basket = TestData.Basket();
+        SameAsManual("shapes", ManualMapper.Map(basket), basket.ToBasket());
+    }
+
+    private static void SameAsManual<T>(string scenario, T expected, T actual)
+    {
+        if (JsonSerializer.Serialize(actual) != JsonSerializer.Serialize(expected))
+        {
+            throw new InvalidOperationException($"Castaway maps the {scenario} case differently from the hand-written mapper.");
+        }
     }
 
     private static void Same<T>(string scenario, T expected, params T[] actual)
