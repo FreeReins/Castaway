@@ -1,0 +1,30 @@
+namespace Castaway.Benchmarks.Models;
+
+/// <summary>The objects every benchmark maps.</summary>
+public static class TestData
+{
+    public static Person Person() => new()
+    {
+        Id = 42,
+        ExternalId = Guid.NewGuid(),
+        FirstName = "Ada",
+        LastName = "Lovelace",
+        Email = "ada@example.com",
+        Phone = "555-0100",
+        BirthDate = new DateTime(1815, 12, 10),
+        Balance = 1234.56m,
+        IsVerified = true,
+        Status = Status.Active,
+    };
+
+    public static Order Order(int lines = 20) => new()
+    {
+        Id = 7,
+        PlacedAt = new DateTime(2026, 12, 1),
+        Customer = new Customer { Id = 1, Name = "Ada", Email = "ada@example.com" },
+        Lines = Enumerable.Range(0, lines)
+            .Select(i => new OrderLine { ProductId = i, ProductName = "Product " + i, Quantity = i % 5, UnitPrice = i * 1.25m })
+            .ToList(),
+        Tags = ["gift", "express", "fragile"],
+    };
+}

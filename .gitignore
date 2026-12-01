@@ -1,0 +1,23 @@
+# Build output
+bin/
+obj/
+artifacts/
+*.nupkg
+*.snupkg
+
+# Test results and coverage
+TestResults/
+coverage/
+*.cobertura.xml
+
+# Benchmark results (BenchmarkDotNet writes them where it runs)
+BenchmarkDotNet.Artifacts/
+
+# Editors and IDEs
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.swp
+.DS_Store
