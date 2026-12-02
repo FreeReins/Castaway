@@ -5,9 +5,9 @@
   <ItemGroup>
     <!-- The generator builds against the oldest broadly useful Roslyn (.NET 8 SDK / VS 17.8). -->
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.8.0" />
-    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="3.3.4" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.12.0" />
     <PackageVersion Include="StyleCop.Analyzers" Version="1.3.180" />
-    <PackageVersion Include="TUnit" Version="1.88.3" />
+    <PackageVersion Include="TUnit" Version="1.90.2" />
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
     <!-- Benchmarks only: the mappers Castaway is compared with. AutoMapper isn't one of them: from 15.0 it's
          commercially licensed, and every earlier (MIT) version has open security advisories. -->
