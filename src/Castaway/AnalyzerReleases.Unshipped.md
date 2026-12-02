@@ -7,3 +7,4 @@ Rule ID | Category | Severity | Notes
 --------|----------|----------|-------
 CAST013 | Castaway | Error | Diagnostics
 CAST014 | Castaway | Error | Diagnostics
+CAST015 | Castaway | Error | Diagnostics

@@ -14,6 +14,7 @@ public class BehaviourTests
     [Arguments(nameof(Sources.Attributes))]
     [Arguments(nameof(Sources.Shapes))]
     [Arguments(nameof(Sources.Constructors))]
+    [Arguments(nameof(Sources.Flattening))]
     public async Task Round_trips(string name)
     {
         var source = (string)typeof(Sources).GetField(name)!.GetValue(null)!;

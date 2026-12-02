@@ -6,8 +6,8 @@ namespace Castaway.Parsing;
 
 /// <summary>
 /// Finds the value for each parameter of the constructor the generated code calls. A parameter takes its value
-/// through the link of the destination property with the same name (ignoring case), so <c>[MapFrom]</c> and
-/// <c>[MapWith]</c> apply as they do to properties. A parameter with no property of its own reads the source
+/// through the link of the destination property with the same name (ignoring case), so <c>[MapFrom]</c>,
+/// <c>[MapWith]</c> and flattening apply as they do to properties. A parameter with no property of its own reads the source
 /// property with its name. A parameter left without a value is CAST014.
 /// </summary>
 internal static class ArgumentMatcher
@@ -21,6 +21,7 @@ internal static class ArgumentMatcher
         INamedTypeSymbol fromType,
         INamedTypeSymbol toType,
         List<PropertyLink> links,
+        List<FlatLink> flats,
         bool forward,
         Compilation compilation,
         LocationInfo? location,
@@ -36,7 +37,7 @@ internal static class ArgumentMatcher
         var toProperties = TypeFacts.Properties(toType);
         foreach (var parameter in constructor.Parameters)
         {
-            var request = Find(parameter, fromType, toType, toProperties, links, forward, compilation, filled, out var reported);
+            var request = Find(parameter, fromType, toType, toProperties, links, flats, forward, compilation, filled, out var reported);
             if (request is null && !reported)
             {
                 var property = TypeFacts.Named(toProperties, parameter.Name);
@@ -65,6 +66,7 @@ internal static class ArgumentMatcher
         INamedTypeSymbol toType,
         List<IPropertySymbol> toProperties,
         List<PropertyLink> links,
+        List<FlatLink> flats,
         bool forward,
         Compilation compilation,
         HashSet<IPropertySymbol> filled,
@@ -78,6 +80,12 @@ internal static class ArgumentMatcher
             var link = links.Find(l => SymbolEqualityComparer.Default.Equals(l.To(forward), property));
             if (link is null)
             {
+                var flat = flats.Find(f => f.Forward == forward && SymbolEqualityComparer.Default.Equals(f.To, property));
+                if (flat is not null)
+                {
+                    return flat.Request(fromType, toType, property, parameter.Type, isArgument: true);
+                }
+
                 reported = !AttributeReader.Has(property, KnownNames.MapIgnore) && TypeFacts.CanWrite(property, compilation);
                 return null;
             }

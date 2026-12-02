@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using Microsoft.CodeAnalysis;
 
 namespace Castaway.Parsing;
@@ -14,6 +16,9 @@ namespace Castaway.Parsing;
 /// <param name="Converter">The <c>[MapWith]</c> converter for this link, if any.</param>
 /// <param name="ConverterMethod">The method name the converter gives for this direction, if any.</param>
 /// <param name="IsArgument">True when the value is passed to the constructor.</param>
+/// <param name="Through">
+/// For a flattened value, the properties read on the way to <see cref="From"/>, starting on <see cref="FromType"/>.
+/// </param>
 internal sealed record ConversionRequest(
     INamedTypeSymbol FromType,
     IPropertySymbol From,
@@ -22,9 +27,13 @@ internal sealed record ConversionRequest(
     ITypeSymbol ToValueType,
     ConverterAttribute? Converter,
     string? ConverterMethod,
-    bool IsArgument)
+    bool IsArgument,
+    IReadOnlyList<IPropertySymbol>? Through = null)
 {
-    public string FromLabel => $"{FromType.Name}.{From.Name}";
+    public string FromLabel => $"{FromType.Name}.{SourcePath}";
 
     public string ToLabel => To is IParameterSymbol ? $"{ToType.Name}({To.Name})" : $"{ToType.Name}.{To.Name}";
+
+    /// <summary>The properties read, joined by dots: <c>Customer.Name</c>.</summary>
+    public string SourcePath => Through is { Count: > 0 } ? string.Join(".", Through.Select(p => p.Name)) + "." + From.Name : From.Name;
 }

@@ -14,6 +14,7 @@ public class OutputTests
     [Arguments(nameof(Sources.Attributes))]
     [Arguments(nameof(Sources.Shapes))]
     [Arguments(nameof(Sources.Constructors))]
+    [Arguments(nameof(Sources.Flattening))]
     public async Task Writes_the_expected_code(string name)
     {
         var source = (string)typeof(Sources).GetField(name)!.GetValue(null)!;
@@ -35,6 +36,49 @@ public class OutputTests
         await Assert.That(run.MappingText).DoesNotContain("CollectionsMarshal");
         await Assert.That(run.GeneratorDiagnostics).IsEmpty();
         await Assert.That(run.CompileDiagnostics).IsEmpty();
+    }
+
+    [Test]
+    public async Task Flattens_with_csharp_7_3_for_netstandard2_0()
+    {
+        var run = GeneratorHarness.Run(
+            """
+            using Castaway;
+
+            [MapsTo(typeof(B), Direction = MapDirection.To)]
+            public class A
+            {
+                public Inner Inner { get; set; }
+            }
+
+            public class B
+            {
+                public string InnerName { get; set; }
+                public int InnerSize { get; set; }
+
+                [MapWith(typeof(Conv), nameof(Conv.Twice))]
+                public int? InnerTwice { get; set; }
+            }
+
+            public class Inner
+            {
+                public string Name { get; set; }
+                public int Size { get; set; }
+                public int Twice { get; set; }
+            }
+
+            public static class Conv
+            {
+                public static int Twice(int value) { return value * 2; }
+            }
+            """,
+            LanguageVersion.CSharp7_3,
+            netStandard: true);
+        await Assert.That(run.GeneratorDiagnostics).IsEmpty();
+        await Assert.That(run.CompileDiagnostics).IsEmpty();
+        await Assert.That(run.MappingText).Contains("InnerName = source.Inner?.Name,");
+        await Assert.That(run.MappingText).Contains("InnerSize = source.Inner.Size,");
+        await Assert.That(run.MappingText).Contains("InnerTwice = source.Inner is null ? default(int?) : global::Conv.Twice(source.Inner.Twice),");
     }
 
     [Test]
