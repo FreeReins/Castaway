@@ -51,19 +51,27 @@ internal sealed class MappingEmitter
         code.Line("[global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]");
         code.Open($"{(model.IsPublic ? "public" : "internal")} static class {model.ClassName}");
 
-        var first = true;
+        var written = new List<PlannedMethod>();
         foreach (var planned in PlannedMethod.For(model, options))
         {
             if (!planned.IsDuplicate)
             {
-                if (!first)
+                if (written.Count > 0)
                 {
                     code.Line();
                 }
 
                 WriteMethod(planned);
-                first = false;
+                written.Add(planned);
             }
+        }
+
+        // The list methods' helpers are numbered after every other, so adding them renumbers nothing.
+        helpers.NameAll();
+        foreach (var planned in written)
+        {
+            code.Line();
+            WriteListMethod(planned);
         }
 
         helpers.WriteAll(code);
@@ -80,6 +88,7 @@ internal sealed class MappingEmitter
     {
         var (name, from, to) = (planned.Name, planned.From, planned.To);
         code.Line($"/// <summary>Creates a <see cref=\"{to}\"/> from <paramref name=\"source\"/>.</summary>");
+        code.Line(TypeNames.AggressiveInlining);
         code.Open($"public static {to} {name}(this {from} source)");
         var arguments = new List<string>();
         var assignments = new List<string>();
@@ -97,6 +106,40 @@ internal sealed class MappingEmitter
         }
 
         WriteCreation(to, arguments, assignments);
+        code.Close();
+    }
+
+    /// <summary>
+    /// <c>ToBList(this IEnumerable&lt;A&gt;)</c>, which maps every item with <paramref name="planned"/>. It goes through the same
+    /// helpers as a collection property, so a list or an array underneath is read directly and the result is sized
+    /// from the count.
+    /// </summary>
+    private void WriteListMethod(PlannedMethod planned)
+    {
+        var (from, to) = (planned.From, planned.To);
+        var items = new MemberMap(
+            DestinationName: string.Empty,
+            SourceName: string.Empty,
+            Kind: MemberKind.NestedCollection,
+            IsArgument: false,
+            Converter: null,
+            SourceShape: CollectionShape.IEnumerable,
+            DestinationShape: CollectionShape.List,
+            SourceTypeName: TypeNames.Enumerable(from),
+            SourceItemKey: null,
+            SourceItemName: from,
+            DestinationItemKey: null,
+            DestinationItemName: to,
+            CheckNull: false,
+            CheckItemNull: false,
+            NullGuards: EquatableArray<string>.Empty,
+            GuardTypeName: null,
+            Labels: new MemberLabels(string.Empty, string.Empty, string.Empty, string.Empty),
+            Location: null);
+        var helper = helpers.NameFor(items, model.QualifiedClassName + "." + planned.Name);
+        code.Line($"/// <summary>Creates a <see cref=\"{to}\"/> from each item of <paramref name=\"source\"/>, in order.</summary>");
+        code.Open($"public static {TypeNames.List(to)} {planned.ListName}(this {TypeNames.Enumerable(from)} source)");
+        code.Line($"return {helper}(source);");
         code.Close();
     }
 

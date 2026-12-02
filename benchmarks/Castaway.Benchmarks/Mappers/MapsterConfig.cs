@@ -15,6 +15,7 @@ public static class MapsterConfig
     {
         var config = new TypeAdapterConfig();
         config.NewConfig<Person, PersonDto>();
+        config.NewConfig<List<Person>, List<PersonDto>>();
         config.NewConfig<Order, OrderDto>();
         config.NewConfig<Person, PersonRecord>();
         config.NewConfig<Order, OrderRecord>();

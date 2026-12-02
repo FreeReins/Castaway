@@ -18,6 +18,9 @@ public static class MapperCheck
         var person = TestData.Person();
         Same("flat", ManualMapper.Map(person), person.ToPersonDto(), MapperlyMapper.Map(person), person.Adapt<PersonDto>(MapsterConfig.Instance));
 
+        var people = TestData.People();
+        Same("list", ManualMapper.Map(people), people.ToPersonDtoList(), MapperlyMapper.Map(people), people.Adapt<List<PersonDto>>(MapsterConfig.Instance));
+
         var order = TestData.Order();
         OrderDto[] orders = [order.ToOrderDto(), MapperlyMapper.Map(order), order.Adapt<OrderDto>(MapsterConfig.Instance)];
         Same("nested", ManualMapper.Map(order), orders);

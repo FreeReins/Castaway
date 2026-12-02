@@ -17,6 +17,15 @@ public static class TestData
         Status = Status.Active,
     };
 
+    public static List<Person> People(int count = 20) => Enumerable.Range(0, count)
+        .Select(i =>
+        {
+            var person = Person();
+            person.Id = i;
+            return person;
+        })
+        .ToList();
+
     public static Order Order(int lines = 20) => new()
     {
         Id = 7,

@@ -5,7 +5,7 @@
 [![Release](https://github.com/FreeReins/Castaway/actions/workflows/release.yml/badge.svg)](https://github.com/FreeReins/Castaway/actions/workflows/release.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/FreeReins/Castaway/blob/main/LICENSE)
 
-**Castaway is a fast, reflection-free object mapper for C#, built as a Roslyn source generator.** Add one attribute
+Castaway is a fast, reflection-free object mapper for C#, built as a Roslyn source generator. Add one attribute
 and your entities, DTOs, view models and API contracts get mapping methods in both directions, written at compile
 time as plain C#. There's no reflection, no run-time configuration and no run-time dependency. If you forget a
 property, the build fails, so mapping bugs don't make it to production.
@@ -16,10 +16,11 @@ public class Product { /* ... */ }
 
 var dto = product.ToProductDto();   // generated at compile time
 var back = dto.ToProduct();         // and the way back, for free
+var dtos = products.ToProductDtoList();   // and for a whole list
 ```
 
-- ⚡ **As fast as hand-written code**, and [faster on lists](#performance): it beats Mapperly, Mapster and the
-  usual hand-written loop on 20- and 500-item collections.
+- ⚡ **As fast as hand-written code**, and [faster on nested lists](#performance): it beats Mapperly, Mapster and
+  the usual hand-written loop on objects holding 20- and 500-item collections.
 - 🛡️ **Mapping mistakes are build errors.** A property with no match is error
   [CAST001](#diagnostics), not a silent `null` you find in production.
 - 🔍 **Code you can read.** Go To Definition takes you to ordinary C#. Set breakpoints in it, step through it and
@@ -39,8 +40,8 @@ dotnet add package Castaway
 This adds the latest version. Castaway is a development dependency: it runs in the compiler and isn't copied to
 your build output.
 
-It works in any project built with the .NET 8 SDK or later (Visual Studio 17.8+), **whatever the project
-targets**: .NET 5 to 10, .NET Framework, netstandard2.0 or 2.1. The generated code is C# 7.3, and newer
+It works in any project built with the .NET 8 SDK or later (Visual Studio 17.8+), whatever the project
+targets: .NET 5 to 10, .NET Framework, netstandard2.0 or 2.1. The generated code is C# 7.3, and newer
 features are used only where your project has them: nullable annotations from C# 8, and span-based list filling on
 .NET 8+.
 
@@ -72,6 +73,7 @@ Then call the generated extension methods:
 ```csharp
 var product = entity.ToProduct();        // ProductEntity -> Product
 var back = product.ToProductEntity();    // Product -> ProductEntity
+var products = entities.ToProductList(); // any IEnumerable<ProductEntity> -> List<Product>
 ```
 
 That's all. `ReviewEntity` gets its own `[MapsTo(typeof(Review))]`, and the generated code calls it for each
@@ -96,6 +98,13 @@ public static class ProductEntityMapping
     }
 
     public static ProductEntity ToProductEntity(this Product source) { /* the same, the other way */ }
+
+    public static List<Product> ToProductList(this IEnumerable<ProductEntity> source)
+    {
+        return MapCollection3(source); // reads a list or an array directly, and sizes the result from the count
+    }
+
+    public static List<ProductEntity> ToProductEntityList(this IEnumerable<Product> source) { /* the same */ }
 }
 ```
 
@@ -111,6 +120,7 @@ error CAST001: Product.Sku has no match on ProductEntity. Add it there, or mark 
 | Feature | How |
 |---|---|
 | Method names | `To<Target>()` and `To<Source>()` by default. Per type: `[MapsTo(typeof(T), ToMethod = "ToContract", FromMethod = "ToEntity")]`. For the whole assembly: `[assembly: MapperDefaults(ToMethod = "...", FromMethod = "...")]` |
+| Whole collections | Every method has a `List` version: `entities.ToProductList()` takes any `IEnumerable<ProductEntity>` and returns a new `List<Product>`, in the same order. With custom names, `ToContract` gets `ToContractList` |
 | One direction only | `[MapsTo(typeof(T), Direction = MapDirection.To)]` (or `MapDirection.From`) |
 | Same name, same type | `X = source.X`. Implicit conversions (`int` to `long`, a class to its base) work too |
 | Collections of plain values | Copied, never shared. Reads any `IEnumerable<T>`; writes `T[]`, `List<T>`, `IList<T>`, `ICollection<T>`, `IEnumerable<T>`, `IReadOnlyList<T>`, `IReadOnlyCollection<T>`, `HashSet<T>`, `ISet<T>` |
@@ -130,7 +140,7 @@ define `CASTAWAY_NO_ATTRIBUTES` in one of them.
 ## Performance
 
 Castaway writes concrete, non-generic code. Every property is a direct assignment, every nested type is a direct
-static call, and every collection is a loop over a known count. Nothing runs through reflection, delegates,
+static call that the JIT is asked to inline, and every collection is a loop over a known count. Nothing runs through reflection, delegates,
 dictionaries or generic dispatch, so there's no startup cost and nothing to warm up. On .NET 8 and later, lists are
 filled through `CollectionsMarshal` spans.
 
@@ -140,27 +150,29 @@ every mapper copies the lists rather than sharing them (Mapperly with `UseDeepCl
 
 | Scenario | Hand-written | Castaway | Mapperly 4.3 | Mapster 10.0 |
 |---|---:|---:|---:|---:|
-| Flat, 10 properties | **11.3 ns** | 11.4 ns | 11.7 ns | 21.3 ns |
-| Nested, 1 line | **59.8 ns** | 67.0 ns | 69.7 ns | 82.6 ns |
-| Nested, 20 lines | 222.8 ns | **210.6 ns** | 217.5 ns | 235.9 ns |
-| Nested, 500 lines | 3,974 ns | **3,698 ns** | 4,148 ns | 4,137 ns |
+| Flat, 10 properties | 11.2 ns | **10.1 ns** | 11.2 ns | 20.8 ns |
+| Nested, 1 line | **60.3 ns** | 61.9 ns | 68.7 ns | 85.0 ns |
+| Nested, 20 lines | 218.8 ns | **198.3 ns** | 222.1 ns | 229.3 ns |
+| Nested, 500 lines | 4,162 ns | **3,756 ns** | 4,128 ns | 4,041 ns |
 
-For a flat object, Castaway is the same code you'd write by hand. For lists it's about 5% faster than the usual
-hand-written loop at 20 items and 7% faster at 500, because it fills the new list through a span instead of
-calling `Add` for each item. For a one-item list that setup costs a few nanoseconds.
+For a flat object, Castaway is the same code you'd write by hand. Its methods are marked
+`MethodImplOptions.AggressiveInlining`, so the JIT copies them into the caller instead of calling them, which it
+won't do by itself for a method this size. For lists it's about 10% faster than the usual hand-written loop at 20
+and 500 items: each item's mapping is inlined into the loop, and the new list is filled through a span instead of
+calling `Add` for each item. For a one-item list that setup costs a couple of nanoseconds.
 
 The same objects mapped to positional records (`record PersonRecord(int Id, ...)`, and an order record with a
 customer record and a list of line records) go through each record's constructor:
 
 | Records | Hand-written | Castaway | Mapperly 4.3 | Mapster 10.0 |
 |---|---:|---:|---:|---:|
-| Flat, 10 parameters | 10.5 ns | 10.5 ns | **10.4 ns** | 27.4 ns |
-| Nested, 1 line | **47.1 ns** | 47.7 ns | 49.0 ns | 83.9 ns |
-| Nested, 20 lines | 234.5 ns | **199.0 ns** | 207.6 ns | 381.8 ns |
-| Nested, 500 lines | 4,391 ns | **3,983 ns** | 4,210 ns | 8,140 ns |
+| Flat, 10 parameters | 10.5 ns | **10.3 ns** | 10.6 ns | 18.8 ns |
+| Nested, 1 line | **45.8 ns** | 47.4 ns | 48.6 ns | 81.0 ns |
+| Nested, 20 lines | 207.8 ns | **192.1 ns** | 200.6 ns | 366.1 ns |
+| Nested, 500 lines | 4,069 ns | **3,794 ns** | 3,975 ns | 7,452 ns |
 
 A flat record is a tie between the generators and hand-written code: the differences are within the measurement
-error. With lists, Castaway is 15% faster than the hand-written loop at 20 items and 9% faster at 500.
+error. With lists, Castaway is 8% faster than the hand-written loop at 20 items and 7% faster at 500.
 
 Collections read through an interface (`IEnumerable<T>`, `IReadOnlyList<T>` and the like) usually hold a list or
 an array underneath. Castaway checks for those and reads them directly, sizes the result from the count when it's
@@ -171,8 +183,21 @@ the loops most people write by hand:
 
 | Shapes | Hand-written | Castaway | Allocated (hand-written / Castaway) |
 |---|---:|---:|---:|
-| 20 items each | 1,115 ns | **948 ns** | 4.52 KB / **3.91 KB** |
-| 500 items each | 24,703 ns | **22,422 ns** | 96.84 KB / **88.63 KB** |
+| 20 items each | 1,058 ns | **884 ns** | 4.52 KB / **3.91 KB** |
+| 500 items each | 22,774 ns | **20,938 ns** | 96.84 KB / **88.63 KB** |
+
+A whole list of flat objects (`people.ToPersonDtoList()`, the ten-property `Person` above) is compared with the
+usual sized loop, with the `Select(p => p.ToPersonDto()).ToList()` it replaces, and with the other mappers' list
+methods:
+
+| List | Hand-written | `Select().ToList()` | Castaway | Mapperly 4.3 | Mapster 10.0 |
+|---|---:|---:|---:|---:|---:|
+| 20 items | 290.7 ns | 275.1 ns | **254.6 ns** | 274.5 ns | **254.5 ns** |
+| 500 items | 6,791 ns | 6,237 ns | **5,747 ns** | 6,589 ns | 6,012 ns |
+
+Most of the time goes into creating each object. Castaway ties Mapster at 20 items and is the fastest at 500: 15%
+faster than the hand-written loop, which calls a mapping method the JIT doesn't inline, and 8% faster than
+`Select().ToList()`, which also allocates more.
 
 AutoMapper isn't in the comparison: from version 15 it's commercially licensed, and every earlier (MIT-licensed)
 version has open security advisories.
@@ -240,20 +265,51 @@ The generated code is plain property assignments and loops, with no reflection, 
 to remove or for AOT to fail on.
 
 **Does it work with Entity Framework Core, ASP.NET Core, Blazor or MAUI?**
-Yes. Castaway maps plain C# classes, so it works anywhere they do. It doesn't generate `IQueryable` projections.
+Yes. Castaway maps plain C# classes, so it works anywhere they do. It doesn't generate `IQueryable` projections yet
+(see the [roadmap](#roadmap)).
+
+**I'm coming from AutoMapper or Mapperly. What's the Castaway way?**
+
+| AutoMapper | Mapperly | Castaway |
+|---|---|---|
+| `CreateMap<ProductEntity, Product>()` | A `[Mapper]` partial class with a method | `[MapsTo(typeof(Product))]` on `ProductEntity` |
+| `.ReverseMap()` | A second method | Both ways by default; `Direction` for one |
+| `mapper.Map<Product>(entity)` | `mapper.ToProduct(entity)` | `entity.ToProduct()` |
+| `mapper.Map<List<Product>>(entities)` | A method returning a list | `entities.ToProductList()` |
+| `ForMember(d => d.X, o => o.MapFrom(s => s.Y))` | `[MapProperty]` | `[MapFrom(nameof(Y))]` |
+| `ForMember(d => d.X, o => o.Ignore())` | `[MapperIgnoreTarget]`, `[MapperIgnoreSource]` | `[MapIgnore]` |
+| `ConvertUsing`, value converters | A method you write in the mapper | `[MapWith]` |
+| `AssertConfigurationIsValid()` | Warnings for unmapped properties | Build errors ([diagnostics](#diagnostics)) |
+| `ProjectTo<Product>()` | An `IQueryable` method | Not yet ([roadmap](#roadmap)) |
 
 ## Roadmap
 
 These aren't supported yet, most useful first:
 
-- Top-level collection methods (`List<A>` to `List<B>`), so a list needs no `Select(x => x.ToB()).ToList()`
 - Mapping into an existing object, for updating a tracked entity from a request
+- `IQueryable` projections, so Entity Framework Core selects only the columns a DTO needs
+- Enums of different types, by name, and enums to and from `string`
+- Built-in conversions: values to `string`, parsing strings back, `DateTime` to `DateOnly`
+- Nullable values into plain ones (`int?` to `int`), with a check like [CAST004](#diagnostics) for reference types
+- Mapping two types you don't own, such as a library type and a generated gRPC type, with
+  `[assembly: MapsTo(typeof(A), typeof(B))]`
 - Unflattening (`CustomerName` back to `Customer.Name`), so flattening works both ways
 - Flattening paths named in `[MapFrom]` (`Customer.Name`), for names that don't spell the path
+- Derived types: a property declared as a base class mapped by the type its value actually has
+- Methods that run before or after the generated mapping, for what attributes can't say
+- A setting to leave unmatched properties unset, per mapping, for a small DTO taken from a large entity
+- Quick fixes in the editor for the diagnostics, such as adding `[MapIgnore]` or the missing property for CAST001
+- Fixed values for a property, and a value to use when the source is null
+- Matching names ignoring case, or across conventions (`customer_name` to `CustomerName`)
+- Copying a nested object's properties onto the outer type (`Order.Customer.Name` to `OrderDto.Name`)
 - Dictionaries (they're assigned as they are, not copied)
+- More collection types: `ImmutableArray<T>`, `ImmutableList<T>`, `ReadOnlyCollection<T>`, `Stack<T>`, `Queue<T>`
+- Extra inputs to a mapping, such as the current user or a time zone, passed as parameters
 - Generic types
 - Converters that take the parent object, and async conversions
 - Object graphs with cycles
+- Copying a type to itself (a deep clone)
+- Public fields as well as properties
 
 Run-time configuration is left out on purpose: everything is decided at compile time.
 

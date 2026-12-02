@@ -13,5 +13,8 @@ var entity = new ProductEntity
 var product = entity.ToProduct();
 Console.WriteLine($"{product.Name} from {product.Supplier.Name}: {product.Price:0.00}, tags {string.Join(" + ", product.Tags)}, {product.Reviews.Count} review(s)");
 
+var products = new[] { entity, entity }.ToProductList();
+Console.WriteLine($"{products.Count} products mapped from an array.");
+
 var back = product.ToProductEntity();
 Console.WriteLine(back.Tags == entity.Tags && back.UnitPrice == entity.UnitPrice ? "Round trip ok." : "Round trip lost data.");

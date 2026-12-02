@@ -9,6 +9,7 @@ namespace Shop
     public static class AddressMapping
     {
         /// <summary>Creates a <see cref="global::Shop.AddressDto"/> from <paramref name="source"/>.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static global::Shop.AddressDto ToAddressDto(this global::Shop.Address source)
         {
             return new global::Shop.AddressDto(
@@ -17,6 +18,7 @@ namespace Shop
         }
 
         /// <summary>Creates a <see cref="global::Shop.Address"/> from <paramref name="source"/>.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static global::Shop.Address ToAddress(this global::Shop.AddressDto source)
         {
             return new global::Shop.Address(
@@ -25,11 +27,219 @@ namespace Shop
         }
 
         /// <summary>Creates a <see cref="global::Shop.AddressLabel"/> from <paramref name="source"/>.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static global::Shop.AddressLabel ToAddressLabel(this global::Shop.Address source)
         {
             return new global::Shop.AddressLabel(
                 source.Street,
                 source.City);
+        }
+
+        /// <summary>Creates a <see cref="global::Shop.AddressDto"/> from each item of <paramref name="source"/>, in order.</summary>
+        public static global::System.Collections.Generic.List<global::Shop.AddressDto> ToAddressDtoList(this global::System.Collections.Generic.IEnumerable<global::Shop.Address> source)
+        {
+            return MapCollection1(source);
+        }
+
+        /// <summary>Creates a <see cref="global::Shop.Address"/> from each item of <paramref name="source"/>, in order.</summary>
+        public static global::System.Collections.Generic.List<global::Shop.Address> ToAddressList(this global::System.Collections.Generic.IEnumerable<global::Shop.AddressDto> source)
+        {
+            return MapCollection2(source);
+        }
+
+        /// <summary>Creates a <see cref="global::Shop.AddressLabel"/> from each item of <paramref name="source"/>, in order.</summary>
+        public static global::System.Collections.Generic.List<global::Shop.AddressLabel> ToAddressLabelList(this global::System.Collections.Generic.IEnumerable<global::Shop.Address> source)
+        {
+            return MapCollection3(source);
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.AddressDto> MapCollection1(global::System.Collections.Generic.IEnumerable<global::Shop.Address> source)
+        {
+            if (source is global::System.Collections.Generic.List<global::Shop.Address> list)
+            {
+                return MapCollection4(list);
+            }
+            if (source is global::Shop.Address[] array)
+            {
+                return MapCollection5(array);
+            }
+            if (global::System.Linq.Enumerable.TryGetNonEnumeratedCount(source, out var count))
+            {
+                var result = new global::System.Collections.Generic.List<global::Shop.AddressDto>(count);
+                global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+                var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+                var i = 0;
+                foreach (var item in source)
+                {
+                    target[i] = global::Shop.AddressMapping.ToAddressDto(item);
+                    i++;
+                }
+                return result;
+            }
+            else
+            {
+                var result = new global::System.Collections.Generic.List<global::Shop.AddressDto>();
+                foreach (var item in source)
+                {
+                    result.Add(global::Shop.AddressMapping.ToAddressDto(item));
+                }
+                return result;
+            }
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.Address> MapCollection2(global::System.Collections.Generic.IEnumerable<global::Shop.AddressDto> source)
+        {
+            if (source is global::System.Collections.Generic.List<global::Shop.AddressDto> list)
+            {
+                return MapCollection6(list);
+            }
+            if (source is global::Shop.AddressDto[] array)
+            {
+                return MapCollection7(array);
+            }
+            if (global::System.Linq.Enumerable.TryGetNonEnumeratedCount(source, out var count))
+            {
+                var result = new global::System.Collections.Generic.List<global::Shop.Address>(count);
+                global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+                var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+                var i = 0;
+                foreach (var item in source)
+                {
+                    target[i] = global::Shop.AddressMapping.ToAddress(item);
+                    i++;
+                }
+                return result;
+            }
+            else
+            {
+                var result = new global::System.Collections.Generic.List<global::Shop.Address>();
+                foreach (var item in source)
+                {
+                    result.Add(global::Shop.AddressMapping.ToAddress(item));
+                }
+                return result;
+            }
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.AddressLabel> MapCollection3(global::System.Collections.Generic.IEnumerable<global::Shop.Address> source)
+        {
+            if (source is global::System.Collections.Generic.List<global::Shop.Address> list)
+            {
+                return MapCollection8(list);
+            }
+            if (source is global::Shop.Address[] array)
+            {
+                return MapCollection9(array);
+            }
+            if (global::System.Linq.Enumerable.TryGetNonEnumeratedCount(source, out var count))
+            {
+                var result = new global::System.Collections.Generic.List<global::Shop.AddressLabel>(count);
+                global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+                var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+                var i = 0;
+                foreach (var item in source)
+                {
+                    target[i] = global::Shop.AddressMapping.ToAddressLabel(item);
+                    i++;
+                }
+                return result;
+            }
+            else
+            {
+                var result = new global::System.Collections.Generic.List<global::Shop.AddressLabel>();
+                foreach (var item in source)
+                {
+                    result.Add(global::Shop.AddressMapping.ToAddressLabel(item));
+                }
+                return result;
+            }
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.AddressDto> MapCollection4(global::System.Collections.Generic.List<global::Shop.Address> source)
+        {
+            var count = source.Count;
+            var result = new global::System.Collections.Generic.List<global::Shop.AddressDto>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            var items = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(source);
+            for (var i = 0; i < items.Length; i++)
+            {
+                var item = items[i];
+                target[i] = global::Shop.AddressMapping.ToAddressDto(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.AddressDto> MapCollection5(global::Shop.Address[] source)
+        {
+            var count = source.Length;
+            var result = new global::System.Collections.Generic.List<global::Shop.AddressDto>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            for (var i = 0; i < source.Length; i++)
+            {
+                var item = source[i];
+                target[i] = global::Shop.AddressMapping.ToAddressDto(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.Address> MapCollection6(global::System.Collections.Generic.List<global::Shop.AddressDto> source)
+        {
+            var count = source.Count;
+            var result = new global::System.Collections.Generic.List<global::Shop.Address>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            var items = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(source);
+            for (var i = 0; i < items.Length; i++)
+            {
+                var item = items[i];
+                target[i] = global::Shop.AddressMapping.ToAddress(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.Address> MapCollection7(global::Shop.AddressDto[] source)
+        {
+            var count = source.Length;
+            var result = new global::System.Collections.Generic.List<global::Shop.Address>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            for (var i = 0; i < source.Length; i++)
+            {
+                var item = source[i];
+                target[i] = global::Shop.AddressMapping.ToAddress(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.AddressLabel> MapCollection8(global::System.Collections.Generic.List<global::Shop.Address> source)
+        {
+            var count = source.Count;
+            var result = new global::System.Collections.Generic.List<global::Shop.AddressLabel>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            var items = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(source);
+            for (var i = 0; i < items.Length; i++)
+            {
+                var item = items[i];
+                target[i] = global::Shop.AddressMapping.ToAddressLabel(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.AddressLabel> MapCollection9(global::Shop.Address[] source)
+        {
+            var count = source.Length;
+            var result = new global::System.Collections.Generic.List<global::Shop.AddressLabel>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            for (var i = 0; i < source.Length; i++)
+            {
+                var item = source[i];
+                target[i] = global::Shop.AddressMapping.ToAddressLabel(item);
+            }
+            return result;
         }
     }
 }
@@ -46,6 +256,7 @@ namespace Shop
     public static class LineMapping
     {
         /// <summary>Creates a <see cref="global::Shop.LineDto"/> from <paramref name="source"/>.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static global::Shop.LineDto ToLineDto(this global::Shop.Line source)
         {
             return new global::Shop.LineDto(
@@ -54,6 +265,7 @@ namespace Shop
         }
 
         /// <summary>Creates a <see cref="global::Shop.Line"/> from <paramref name="source"/>.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static global::Shop.Line ToLine(this global::Shop.LineDto source)
         {
             return new global::Shop.Line
@@ -61,6 +273,144 @@ namespace Shop
                 Sku = source.Sku,
                 Quantity = source.Quantity,
             };
+        }
+
+        /// <summary>Creates a <see cref="global::Shop.LineDto"/> from each item of <paramref name="source"/>, in order.</summary>
+        public static global::System.Collections.Generic.List<global::Shop.LineDto> ToLineDtoList(this global::System.Collections.Generic.IEnumerable<global::Shop.Line> source)
+        {
+            return MapCollection1(source);
+        }
+
+        /// <summary>Creates a <see cref="global::Shop.Line"/> from each item of <paramref name="source"/>, in order.</summary>
+        public static global::System.Collections.Generic.List<global::Shop.Line> ToLineList(this global::System.Collections.Generic.IEnumerable<global::Shop.LineDto> source)
+        {
+            return MapCollection2(source);
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.LineDto> MapCollection1(global::System.Collections.Generic.IEnumerable<global::Shop.Line> source)
+        {
+            if (source is global::System.Collections.Generic.List<global::Shop.Line> list)
+            {
+                return MapCollection3(list);
+            }
+            if (source is global::Shop.Line[] array)
+            {
+                return MapCollection4(array);
+            }
+            if (global::System.Linq.Enumerable.TryGetNonEnumeratedCount(source, out var count))
+            {
+                var result = new global::System.Collections.Generic.List<global::Shop.LineDto>(count);
+                global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+                var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+                var i = 0;
+                foreach (var item in source)
+                {
+                    target[i] = global::Shop.LineMapping.ToLineDto(item);
+                    i++;
+                }
+                return result;
+            }
+            else
+            {
+                var result = new global::System.Collections.Generic.List<global::Shop.LineDto>();
+                foreach (var item in source)
+                {
+                    result.Add(global::Shop.LineMapping.ToLineDto(item));
+                }
+                return result;
+            }
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.Line> MapCollection2(global::System.Collections.Generic.IEnumerable<global::Shop.LineDto> source)
+        {
+            if (source is global::System.Collections.Generic.List<global::Shop.LineDto> list)
+            {
+                return MapCollection5(list);
+            }
+            if (source is global::Shop.LineDto[] array)
+            {
+                return MapCollection6(array);
+            }
+            if (global::System.Linq.Enumerable.TryGetNonEnumeratedCount(source, out var count))
+            {
+                var result = new global::System.Collections.Generic.List<global::Shop.Line>(count);
+                global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+                var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+                var i = 0;
+                foreach (var item in source)
+                {
+                    target[i] = global::Shop.LineMapping.ToLine(item);
+                    i++;
+                }
+                return result;
+            }
+            else
+            {
+                var result = new global::System.Collections.Generic.List<global::Shop.Line>();
+                foreach (var item in source)
+                {
+                    result.Add(global::Shop.LineMapping.ToLine(item));
+                }
+                return result;
+            }
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.LineDto> MapCollection3(global::System.Collections.Generic.List<global::Shop.Line> source)
+        {
+            var count = source.Count;
+            var result = new global::System.Collections.Generic.List<global::Shop.LineDto>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            var items = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(source);
+            for (var i = 0; i < items.Length; i++)
+            {
+                var item = items[i];
+                target[i] = global::Shop.LineMapping.ToLineDto(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.LineDto> MapCollection4(global::Shop.Line[] source)
+        {
+            var count = source.Length;
+            var result = new global::System.Collections.Generic.List<global::Shop.LineDto>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            for (var i = 0; i < source.Length; i++)
+            {
+                var item = source[i];
+                target[i] = global::Shop.LineMapping.ToLineDto(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.Line> MapCollection5(global::System.Collections.Generic.List<global::Shop.LineDto> source)
+        {
+            var count = source.Count;
+            var result = new global::System.Collections.Generic.List<global::Shop.Line>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            var items = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(source);
+            for (var i = 0; i < items.Length; i++)
+            {
+                var item = items[i];
+                target[i] = global::Shop.LineMapping.ToLine(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.Line> MapCollection6(global::Shop.LineDto[] source)
+        {
+            var count = source.Length;
+            var result = new global::System.Collections.Generic.List<global::Shop.Line>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            for (var i = 0; i < source.Length; i++)
+            {
+                var item = source[i];
+                target[i] = global::Shop.LineMapping.ToLine(item);
+            }
+            return result;
         }
     }
 }
@@ -77,6 +427,7 @@ namespace Shop
     public static class OrderMapping
     {
         /// <summary>Creates a <see cref="global::Shop.OrderDto"/> from <paramref name="source"/>.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static global::Shop.OrderDto ToOrderDto(this global::Shop.Order source)
         {
             return new global::Shop.OrderDto(
@@ -93,6 +444,7 @@ namespace Shop
         }
 
         /// <summary>Creates a <see cref="global::Shop.Order"/> from <paramref name="source"/>.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static global::Shop.Order ToOrder(this global::Shop.OrderDto source)
         {
             return new global::Shop.Order
@@ -106,6 +458,18 @@ namespace Shop
                 Address = global::Shop.AddressMapping.ToAddress(source.Address),
                 Note = source.Note,
             };
+        }
+
+        /// <summary>Creates a <see cref="global::Shop.OrderDto"/> from each item of <paramref name="source"/>, in order.</summary>
+        public static global::System.Collections.Generic.List<global::Shop.OrderDto> ToOrderDtoList(this global::System.Collections.Generic.IEnumerable<global::Shop.Order> source)
+        {
+            return MapCollection5(source);
+        }
+
+        /// <summary>Creates a <see cref="global::Shop.Order"/> from each item of <paramref name="source"/>, in order.</summary>
+        public static global::System.Collections.Generic.List<global::Shop.Order> ToOrderList(this global::System.Collections.Generic.IEnumerable<global::Shop.OrderDto> source)
+        {
+            return MapCollection6(source);
         }
 
         private static global::Shop.LineDto[] MapCollection1(global::System.Collections.Generic.List<global::Shop.Line> source)
@@ -175,6 +539,132 @@ namespace Shop
             }
             return result;
         }
+
+        private static global::System.Collections.Generic.List<global::Shop.OrderDto> MapCollection5(global::System.Collections.Generic.IEnumerable<global::Shop.Order> source)
+        {
+            if (source is global::System.Collections.Generic.List<global::Shop.Order> list)
+            {
+                return MapCollection7(list);
+            }
+            if (source is global::Shop.Order[] array)
+            {
+                return MapCollection8(array);
+            }
+            if (global::System.Linq.Enumerable.TryGetNonEnumeratedCount(source, out var count))
+            {
+                var result = new global::System.Collections.Generic.List<global::Shop.OrderDto>(count);
+                global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+                var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+                var i = 0;
+                foreach (var item in source)
+                {
+                    target[i] = global::Shop.OrderMapping.ToOrderDto(item);
+                    i++;
+                }
+                return result;
+            }
+            else
+            {
+                var result = new global::System.Collections.Generic.List<global::Shop.OrderDto>();
+                foreach (var item in source)
+                {
+                    result.Add(global::Shop.OrderMapping.ToOrderDto(item));
+                }
+                return result;
+            }
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.Order> MapCollection6(global::System.Collections.Generic.IEnumerable<global::Shop.OrderDto> source)
+        {
+            if (source is global::System.Collections.Generic.List<global::Shop.OrderDto> list)
+            {
+                return MapCollection9(list);
+            }
+            if (source is global::Shop.OrderDto[] array)
+            {
+                return MapCollection10(array);
+            }
+            if (global::System.Linq.Enumerable.TryGetNonEnumeratedCount(source, out var count))
+            {
+                var result = new global::System.Collections.Generic.List<global::Shop.Order>(count);
+                global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+                var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+                var i = 0;
+                foreach (var item in source)
+                {
+                    target[i] = global::Shop.OrderMapping.ToOrder(item);
+                    i++;
+                }
+                return result;
+            }
+            else
+            {
+                var result = new global::System.Collections.Generic.List<global::Shop.Order>();
+                foreach (var item in source)
+                {
+                    result.Add(global::Shop.OrderMapping.ToOrder(item));
+                }
+                return result;
+            }
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.OrderDto> MapCollection7(global::System.Collections.Generic.List<global::Shop.Order> source)
+        {
+            var count = source.Count;
+            var result = new global::System.Collections.Generic.List<global::Shop.OrderDto>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            var items = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(source);
+            for (var i = 0; i < items.Length; i++)
+            {
+                var item = items[i];
+                target[i] = global::Shop.OrderMapping.ToOrderDto(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.OrderDto> MapCollection8(global::Shop.Order[] source)
+        {
+            var count = source.Length;
+            var result = new global::System.Collections.Generic.List<global::Shop.OrderDto>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            for (var i = 0; i < source.Length; i++)
+            {
+                var item = source[i];
+                target[i] = global::Shop.OrderMapping.ToOrderDto(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.Order> MapCollection9(global::System.Collections.Generic.List<global::Shop.OrderDto> source)
+        {
+            var count = source.Count;
+            var result = new global::System.Collections.Generic.List<global::Shop.Order>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            var items = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(source);
+            for (var i = 0; i < items.Length; i++)
+            {
+                var item = items[i];
+                target[i] = global::Shop.OrderMapping.ToOrder(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.Order> MapCollection10(global::Shop.OrderDto[] source)
+        {
+            var count = source.Length;
+            var result = new global::System.Collections.Generic.List<global::Shop.Order>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            for (var i = 0; i < source.Length; i++)
+            {
+                var item = source[i];
+                target[i] = global::Shop.OrderMapping.ToOrder(item);
+            }
+            return result;
+        }
     }
 }
 
@@ -190,6 +680,7 @@ namespace Shop
     public static class PointMapping
     {
         /// <summary>Creates a <see cref="global::Shop.PointDto"/> from <paramref name="source"/>.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static global::Shop.PointDto ToPointDto(this global::Shop.Point source)
         {
             return new global::Shop.PointDto(
@@ -198,11 +689,150 @@ namespace Shop
         }
 
         /// <summary>Creates a <see cref="global::Shop.Point"/> from <paramref name="source"/>.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static global::Shop.Point ToPoint(this global::Shop.PointDto source)
         {
             return new global::Shop.Point(
                 source.X,
                 source.Y);
+        }
+
+        /// <summary>Creates a <see cref="global::Shop.PointDto"/> from each item of <paramref name="source"/>, in order.</summary>
+        public static global::System.Collections.Generic.List<global::Shop.PointDto> ToPointDtoList(this global::System.Collections.Generic.IEnumerable<global::Shop.Point> source)
+        {
+            return MapCollection1(source);
+        }
+
+        /// <summary>Creates a <see cref="global::Shop.Point"/> from each item of <paramref name="source"/>, in order.</summary>
+        public static global::System.Collections.Generic.List<global::Shop.Point> ToPointList(this global::System.Collections.Generic.IEnumerable<global::Shop.PointDto> source)
+        {
+            return MapCollection2(source);
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.PointDto> MapCollection1(global::System.Collections.Generic.IEnumerable<global::Shop.Point> source)
+        {
+            if (source is global::System.Collections.Generic.List<global::Shop.Point> list)
+            {
+                return MapCollection3(list);
+            }
+            if (source is global::Shop.Point[] array)
+            {
+                return MapCollection4(array);
+            }
+            if (global::System.Linq.Enumerable.TryGetNonEnumeratedCount(source, out var count))
+            {
+                var result = new global::System.Collections.Generic.List<global::Shop.PointDto>(count);
+                global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+                var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+                var i = 0;
+                foreach (var item in source)
+                {
+                    target[i] = global::Shop.PointMapping.ToPointDto(item);
+                    i++;
+                }
+                return result;
+            }
+            else
+            {
+                var result = new global::System.Collections.Generic.List<global::Shop.PointDto>();
+                foreach (var item in source)
+                {
+                    result.Add(global::Shop.PointMapping.ToPointDto(item));
+                }
+                return result;
+            }
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.Point> MapCollection2(global::System.Collections.Generic.IEnumerable<global::Shop.PointDto> source)
+        {
+            if (source is global::System.Collections.Generic.List<global::Shop.PointDto> list)
+            {
+                return MapCollection5(list);
+            }
+            if (source is global::Shop.PointDto[] array)
+            {
+                return MapCollection6(array);
+            }
+            if (global::System.Linq.Enumerable.TryGetNonEnumeratedCount(source, out var count))
+            {
+                var result = new global::System.Collections.Generic.List<global::Shop.Point>(count);
+                global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+                var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+                var i = 0;
+                foreach (var item in source)
+                {
+                    target[i] = global::Shop.PointMapping.ToPoint(item);
+                    i++;
+                }
+                return result;
+            }
+            else
+            {
+                var result = new global::System.Collections.Generic.List<global::Shop.Point>();
+                foreach (var item in source)
+                {
+                    result.Add(global::Shop.PointMapping.ToPoint(item));
+                }
+                return result;
+            }
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.PointDto> MapCollection3(global::System.Collections.Generic.List<global::Shop.Point> source)
+        {
+            var count = source.Count;
+            var result = new global::System.Collections.Generic.List<global::Shop.PointDto>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            var items = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(source);
+            for (var i = 0; i < items.Length; i++)
+            {
+                var item = items[i];
+                target[i] = global::Shop.PointMapping.ToPointDto(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.PointDto> MapCollection4(global::Shop.Point[] source)
+        {
+            var count = source.Length;
+            var result = new global::System.Collections.Generic.List<global::Shop.PointDto>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            for (var i = 0; i < source.Length; i++)
+            {
+                var item = source[i];
+                target[i] = global::Shop.PointMapping.ToPointDto(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.Point> MapCollection5(global::System.Collections.Generic.List<global::Shop.PointDto> source)
+        {
+            var count = source.Count;
+            var result = new global::System.Collections.Generic.List<global::Shop.Point>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            var items = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(source);
+            for (var i = 0; i < items.Length; i++)
+            {
+                var item = items[i];
+                target[i] = global::Shop.PointMapping.ToPoint(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.Point> MapCollection6(global::Shop.PointDto[] source)
+        {
+            var count = source.Length;
+            var result = new global::System.Collections.Generic.List<global::Shop.Point>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            for (var i = 0; i < source.Length; i++)
+            {
+                var item = source[i];
+                target[i] = global::Shop.PointMapping.ToPoint(item);
+            }
+            return result;
         }
     }
 }

@@ -9,6 +9,7 @@ namespace Shop
     public static class CustomerEntityMapping
     {
         /// <summary>Creates a <see cref="global::Shop.Customer"/> from <paramref name="source"/>.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static global::Shop.Customer ToCustomer(this global::Shop.CustomerEntity source)
         {
             return new global::Shop.Customer
@@ -24,6 +25,7 @@ namespace Shop
         }
 
         /// <summary>Creates a <see cref="global::Shop.CustomerEntity"/> from <paramref name="source"/>.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static global::Shop.CustomerEntity ToCustomerEntity(this global::Shop.Customer source)
         {
             return new global::Shop.CustomerEntity
@@ -36,6 +38,144 @@ namespace Shop
                 Status = source.Status,
                 Token = source.Token,
             };
+        }
+
+        /// <summary>Creates a <see cref="global::Shop.Customer"/> from each item of <paramref name="source"/>, in order.</summary>
+        public static global::System.Collections.Generic.List<global::Shop.Customer> ToCustomerList(this global::System.Collections.Generic.IEnumerable<global::Shop.CustomerEntity> source)
+        {
+            return MapCollection1(source);
+        }
+
+        /// <summary>Creates a <see cref="global::Shop.CustomerEntity"/> from each item of <paramref name="source"/>, in order.</summary>
+        public static global::System.Collections.Generic.List<global::Shop.CustomerEntity> ToCustomerEntityList(this global::System.Collections.Generic.IEnumerable<global::Shop.Customer> source)
+        {
+            return MapCollection2(source);
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.Customer> MapCollection1(global::System.Collections.Generic.IEnumerable<global::Shop.CustomerEntity> source)
+        {
+            if (source is global::System.Collections.Generic.List<global::Shop.CustomerEntity> list)
+            {
+                return MapCollection3(list);
+            }
+            if (source is global::Shop.CustomerEntity[] array)
+            {
+                return MapCollection4(array);
+            }
+            if (global::System.Linq.Enumerable.TryGetNonEnumeratedCount(source, out var count))
+            {
+                var result = new global::System.Collections.Generic.List<global::Shop.Customer>(count);
+                global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+                var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+                var i = 0;
+                foreach (var item in source)
+                {
+                    target[i] = global::Shop.CustomerEntityMapping.ToCustomer(item);
+                    i++;
+                }
+                return result;
+            }
+            else
+            {
+                var result = new global::System.Collections.Generic.List<global::Shop.Customer>();
+                foreach (var item in source)
+                {
+                    result.Add(global::Shop.CustomerEntityMapping.ToCustomer(item));
+                }
+                return result;
+            }
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.CustomerEntity> MapCollection2(global::System.Collections.Generic.IEnumerable<global::Shop.Customer> source)
+        {
+            if (source is global::System.Collections.Generic.List<global::Shop.Customer> list)
+            {
+                return MapCollection5(list);
+            }
+            if (source is global::Shop.Customer[] array)
+            {
+                return MapCollection6(array);
+            }
+            if (global::System.Linq.Enumerable.TryGetNonEnumeratedCount(source, out var count))
+            {
+                var result = new global::System.Collections.Generic.List<global::Shop.CustomerEntity>(count);
+                global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+                var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+                var i = 0;
+                foreach (var item in source)
+                {
+                    target[i] = global::Shop.CustomerEntityMapping.ToCustomerEntity(item);
+                    i++;
+                }
+                return result;
+            }
+            else
+            {
+                var result = new global::System.Collections.Generic.List<global::Shop.CustomerEntity>();
+                foreach (var item in source)
+                {
+                    result.Add(global::Shop.CustomerEntityMapping.ToCustomerEntity(item));
+                }
+                return result;
+            }
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.Customer> MapCollection3(global::System.Collections.Generic.List<global::Shop.CustomerEntity> source)
+        {
+            var count = source.Count;
+            var result = new global::System.Collections.Generic.List<global::Shop.Customer>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            var items = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(source);
+            for (var i = 0; i < items.Length; i++)
+            {
+                var item = items[i];
+                target[i] = global::Shop.CustomerEntityMapping.ToCustomer(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.Customer> MapCollection4(global::Shop.CustomerEntity[] source)
+        {
+            var count = source.Length;
+            var result = new global::System.Collections.Generic.List<global::Shop.Customer>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            for (var i = 0; i < source.Length; i++)
+            {
+                var item = source[i];
+                target[i] = global::Shop.CustomerEntityMapping.ToCustomer(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.CustomerEntity> MapCollection5(global::System.Collections.Generic.List<global::Shop.Customer> source)
+        {
+            var count = source.Count;
+            var result = new global::System.Collections.Generic.List<global::Shop.CustomerEntity>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            var items = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(source);
+            for (var i = 0; i < items.Length; i++)
+            {
+                var item = items[i];
+                target[i] = global::Shop.CustomerEntityMapping.ToCustomerEntity(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.CustomerEntity> MapCollection6(global::Shop.Customer[] source)
+        {
+            var count = source.Length;
+            var result = new global::System.Collections.Generic.List<global::Shop.CustomerEntity>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            for (var i = 0; i < source.Length; i++)
+            {
+                var item = source[i];
+                target[i] = global::Shop.CustomerEntityMapping.ToCustomerEntity(item);
+            }
+            return result;
         }
     }
 }

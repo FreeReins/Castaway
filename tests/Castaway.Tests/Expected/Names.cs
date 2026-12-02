@@ -9,6 +9,7 @@ namespace Names
     public static class NoteEntityMapping
     {
         /// <summary>Creates a <see cref="global::Names.Note"/> from <paramref name="source"/>.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static global::Names.Note Publish(this global::Names.NoteEntity source)
         {
             return new global::Names.Note
@@ -18,12 +19,151 @@ namespace Names
         }
 
         /// <summary>Creates a <see cref="global::Names.NoteEntity"/> from <paramref name="source"/>.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static global::Names.NoteEntity Unpublish(this global::Names.Note source)
         {
             return new global::Names.NoteEntity
             {
                 Text = source.Text,
             };
+        }
+
+        /// <summary>Creates a <see cref="global::Names.Note"/> from each item of <paramref name="source"/>, in order.</summary>
+        public static global::System.Collections.Generic.List<global::Names.Note> PublishList(this global::System.Collections.Generic.IEnumerable<global::Names.NoteEntity> source)
+        {
+            return MapCollection1(source);
+        }
+
+        /// <summary>Creates a <see cref="global::Names.NoteEntity"/> from each item of <paramref name="source"/>, in order.</summary>
+        public static global::System.Collections.Generic.List<global::Names.NoteEntity> UnpublishList(this global::System.Collections.Generic.IEnumerable<global::Names.Note> source)
+        {
+            return MapCollection2(source);
+        }
+
+        private static global::System.Collections.Generic.List<global::Names.Note> MapCollection1(global::System.Collections.Generic.IEnumerable<global::Names.NoteEntity> source)
+        {
+            if (source is global::System.Collections.Generic.List<global::Names.NoteEntity> list)
+            {
+                return MapCollection3(list);
+            }
+            if (source is global::Names.NoteEntity[] array)
+            {
+                return MapCollection4(array);
+            }
+            if (global::System.Linq.Enumerable.TryGetNonEnumeratedCount(source, out var count))
+            {
+                var result = new global::System.Collections.Generic.List<global::Names.Note>(count);
+                global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+                var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+                var i = 0;
+                foreach (var item in source)
+                {
+                    target[i] = global::Names.NoteEntityMapping.Publish(item);
+                    i++;
+                }
+                return result;
+            }
+            else
+            {
+                var result = new global::System.Collections.Generic.List<global::Names.Note>();
+                foreach (var item in source)
+                {
+                    result.Add(global::Names.NoteEntityMapping.Publish(item));
+                }
+                return result;
+            }
+        }
+
+        private static global::System.Collections.Generic.List<global::Names.NoteEntity> MapCollection2(global::System.Collections.Generic.IEnumerable<global::Names.Note> source)
+        {
+            if (source is global::System.Collections.Generic.List<global::Names.Note> list)
+            {
+                return MapCollection5(list);
+            }
+            if (source is global::Names.Note[] array)
+            {
+                return MapCollection6(array);
+            }
+            if (global::System.Linq.Enumerable.TryGetNonEnumeratedCount(source, out var count))
+            {
+                var result = new global::System.Collections.Generic.List<global::Names.NoteEntity>(count);
+                global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+                var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+                var i = 0;
+                foreach (var item in source)
+                {
+                    target[i] = global::Names.NoteEntityMapping.Unpublish(item);
+                    i++;
+                }
+                return result;
+            }
+            else
+            {
+                var result = new global::System.Collections.Generic.List<global::Names.NoteEntity>();
+                foreach (var item in source)
+                {
+                    result.Add(global::Names.NoteEntityMapping.Unpublish(item));
+                }
+                return result;
+            }
+        }
+
+        private static global::System.Collections.Generic.List<global::Names.Note> MapCollection3(global::System.Collections.Generic.List<global::Names.NoteEntity> source)
+        {
+            var count = source.Count;
+            var result = new global::System.Collections.Generic.List<global::Names.Note>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            var items = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(source);
+            for (var i = 0; i < items.Length; i++)
+            {
+                var item = items[i];
+                target[i] = global::Names.NoteEntityMapping.Publish(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Names.Note> MapCollection4(global::Names.NoteEntity[] source)
+        {
+            var count = source.Length;
+            var result = new global::System.Collections.Generic.List<global::Names.Note>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            for (var i = 0; i < source.Length; i++)
+            {
+                var item = source[i];
+                target[i] = global::Names.NoteEntityMapping.Publish(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Names.NoteEntity> MapCollection5(global::System.Collections.Generic.List<global::Names.Note> source)
+        {
+            var count = source.Count;
+            var result = new global::System.Collections.Generic.List<global::Names.NoteEntity>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            var items = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(source);
+            for (var i = 0; i < items.Length; i++)
+            {
+                var item = items[i];
+                target[i] = global::Names.NoteEntityMapping.Unpublish(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Names.NoteEntity> MapCollection6(global::Names.Note[] source)
+        {
+            var count = source.Length;
+            var result = new global::System.Collections.Generic.List<global::Names.NoteEntity>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            for (var i = 0; i < source.Length; i++)
+            {
+                var item = source[i];
+                target[i] = global::Names.NoteEntityMapping.Unpublish(item);
+            }
+            return result;
         }
     }
 }
@@ -40,12 +180,82 @@ namespace Names
     public static class PageMapping
     {
         /// <summary>Creates a <see cref="global::Names.Page"/> from <paramref name="source"/>.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static global::Names.Page ToEntity(this global::Names.Draft source)
         {
             return new global::Names.Page
             {
                 Title = source.Title,
             };
+        }
+
+        /// <summary>Creates a <see cref="global::Names.Page"/> from each item of <paramref name="source"/>, in order.</summary>
+        public static global::System.Collections.Generic.List<global::Names.Page> ToEntityList(this global::System.Collections.Generic.IEnumerable<global::Names.Draft> source)
+        {
+            return MapCollection1(source);
+        }
+
+        private static global::System.Collections.Generic.List<global::Names.Page> MapCollection1(global::System.Collections.Generic.IEnumerable<global::Names.Draft> source)
+        {
+            if (source is global::System.Collections.Generic.List<global::Names.Draft> list)
+            {
+                return MapCollection2(list);
+            }
+            if (source is global::Names.Draft[] array)
+            {
+                return MapCollection3(array);
+            }
+            if (global::System.Linq.Enumerable.TryGetNonEnumeratedCount(source, out var count))
+            {
+                var result = new global::System.Collections.Generic.List<global::Names.Page>(count);
+                global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+                var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+                var i = 0;
+                foreach (var item in source)
+                {
+                    target[i] = global::Names.PageMapping.ToEntity(item);
+                    i++;
+                }
+                return result;
+            }
+            else
+            {
+                var result = new global::System.Collections.Generic.List<global::Names.Page>();
+                foreach (var item in source)
+                {
+                    result.Add(global::Names.PageMapping.ToEntity(item));
+                }
+                return result;
+            }
+        }
+
+        private static global::System.Collections.Generic.List<global::Names.Page> MapCollection2(global::System.Collections.Generic.List<global::Names.Draft> source)
+        {
+            var count = source.Count;
+            var result = new global::System.Collections.Generic.List<global::Names.Page>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            var items = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(source);
+            for (var i = 0; i < items.Length; i++)
+            {
+                var item = items[i];
+                target[i] = global::Names.PageMapping.ToEntity(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Names.Page> MapCollection3(global::Names.Draft[] source)
+        {
+            var count = source.Length;
+            var result = new global::System.Collections.Generic.List<global::Names.Page>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            for (var i = 0; i < source.Length; i++)
+            {
+                var item = source[i];
+                target[i] = global::Names.PageMapping.ToEntity(item);
+            }
+            return result;
         }
     }
 }
@@ -62,12 +272,82 @@ namespace Names
     public static class ReportMapping
     {
         /// <summary>Creates a <see cref="global::Names.Summary"/> from <paramref name="source"/>.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static global::Names.Summary ToContract(this global::Names.Report source)
         {
             return new global::Names.Summary
             {
                 Title = source.Title,
             };
+        }
+
+        /// <summary>Creates a <see cref="global::Names.Summary"/> from each item of <paramref name="source"/>, in order.</summary>
+        public static global::System.Collections.Generic.List<global::Names.Summary> ToContractList(this global::System.Collections.Generic.IEnumerable<global::Names.Report> source)
+        {
+            return MapCollection1(source);
+        }
+
+        private static global::System.Collections.Generic.List<global::Names.Summary> MapCollection1(global::System.Collections.Generic.IEnumerable<global::Names.Report> source)
+        {
+            if (source is global::System.Collections.Generic.List<global::Names.Report> list)
+            {
+                return MapCollection2(list);
+            }
+            if (source is global::Names.Report[] array)
+            {
+                return MapCollection3(array);
+            }
+            if (global::System.Linq.Enumerable.TryGetNonEnumeratedCount(source, out var count))
+            {
+                var result = new global::System.Collections.Generic.List<global::Names.Summary>(count);
+                global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+                var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+                var i = 0;
+                foreach (var item in source)
+                {
+                    target[i] = global::Names.ReportMapping.ToContract(item);
+                    i++;
+                }
+                return result;
+            }
+            else
+            {
+                var result = new global::System.Collections.Generic.List<global::Names.Summary>();
+                foreach (var item in source)
+                {
+                    result.Add(global::Names.ReportMapping.ToContract(item));
+                }
+                return result;
+            }
+        }
+
+        private static global::System.Collections.Generic.List<global::Names.Summary> MapCollection2(global::System.Collections.Generic.List<global::Names.Report> source)
+        {
+            var count = source.Count;
+            var result = new global::System.Collections.Generic.List<global::Names.Summary>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            var items = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(source);
+            for (var i = 0; i < items.Length; i++)
+            {
+                var item = items[i];
+                target[i] = global::Names.ReportMapping.ToContract(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Names.Summary> MapCollection3(global::Names.Report[] source)
+        {
+            var count = source.Length;
+            var result = new global::System.Collections.Generic.List<global::Names.Summary>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            for (var i = 0; i < source.Length; i++)
+            {
+                var item = source[i];
+                target[i] = global::Names.ReportMapping.ToContract(item);
+            }
+            return result;
         }
     }
 }
@@ -84,6 +364,7 @@ namespace Names
     internal static class TagEntityMapping
     {
         /// <summary>Creates a <see cref="global::Names.Tag"/> from <paramref name="source"/>.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static global::Names.Tag ToContract(this global::Names.TagEntity source)
         {
             return new global::Names.Tag
@@ -93,12 +374,151 @@ namespace Names
         }
 
         /// <summary>Creates a <see cref="global::Names.TagEntity"/> from <paramref name="source"/>.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static global::Names.TagEntity ToEntity(this global::Names.Tag source)
         {
             return new global::Names.TagEntity
             {
                 Text = source.Text,
             };
+        }
+
+        /// <summary>Creates a <see cref="global::Names.Tag"/> from each item of <paramref name="source"/>, in order.</summary>
+        public static global::System.Collections.Generic.List<global::Names.Tag> ToContractList(this global::System.Collections.Generic.IEnumerable<global::Names.TagEntity> source)
+        {
+            return MapCollection1(source);
+        }
+
+        /// <summary>Creates a <see cref="global::Names.TagEntity"/> from each item of <paramref name="source"/>, in order.</summary>
+        public static global::System.Collections.Generic.List<global::Names.TagEntity> ToEntityList(this global::System.Collections.Generic.IEnumerable<global::Names.Tag> source)
+        {
+            return MapCollection2(source);
+        }
+
+        private static global::System.Collections.Generic.List<global::Names.Tag> MapCollection1(global::System.Collections.Generic.IEnumerable<global::Names.TagEntity> source)
+        {
+            if (source is global::System.Collections.Generic.List<global::Names.TagEntity> list)
+            {
+                return MapCollection3(list);
+            }
+            if (source is global::Names.TagEntity[] array)
+            {
+                return MapCollection4(array);
+            }
+            if (global::System.Linq.Enumerable.TryGetNonEnumeratedCount(source, out var count))
+            {
+                var result = new global::System.Collections.Generic.List<global::Names.Tag>(count);
+                global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+                var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+                var i = 0;
+                foreach (var item in source)
+                {
+                    target[i] = global::Names.TagEntityMapping.ToContract(item);
+                    i++;
+                }
+                return result;
+            }
+            else
+            {
+                var result = new global::System.Collections.Generic.List<global::Names.Tag>();
+                foreach (var item in source)
+                {
+                    result.Add(global::Names.TagEntityMapping.ToContract(item));
+                }
+                return result;
+            }
+        }
+
+        private static global::System.Collections.Generic.List<global::Names.TagEntity> MapCollection2(global::System.Collections.Generic.IEnumerable<global::Names.Tag> source)
+        {
+            if (source is global::System.Collections.Generic.List<global::Names.Tag> list)
+            {
+                return MapCollection5(list);
+            }
+            if (source is global::Names.Tag[] array)
+            {
+                return MapCollection6(array);
+            }
+            if (global::System.Linq.Enumerable.TryGetNonEnumeratedCount(source, out var count))
+            {
+                var result = new global::System.Collections.Generic.List<global::Names.TagEntity>(count);
+                global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+                var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+                var i = 0;
+                foreach (var item in source)
+                {
+                    target[i] = global::Names.TagEntityMapping.ToEntity(item);
+                    i++;
+                }
+                return result;
+            }
+            else
+            {
+                var result = new global::System.Collections.Generic.List<global::Names.TagEntity>();
+                foreach (var item in source)
+                {
+                    result.Add(global::Names.TagEntityMapping.ToEntity(item));
+                }
+                return result;
+            }
+        }
+
+        private static global::System.Collections.Generic.List<global::Names.Tag> MapCollection3(global::System.Collections.Generic.List<global::Names.TagEntity> source)
+        {
+            var count = source.Count;
+            var result = new global::System.Collections.Generic.List<global::Names.Tag>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            var items = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(source);
+            for (var i = 0; i < items.Length; i++)
+            {
+                var item = items[i];
+                target[i] = global::Names.TagEntityMapping.ToContract(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Names.Tag> MapCollection4(global::Names.TagEntity[] source)
+        {
+            var count = source.Length;
+            var result = new global::System.Collections.Generic.List<global::Names.Tag>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            for (var i = 0; i < source.Length; i++)
+            {
+                var item = source[i];
+                target[i] = global::Names.TagEntityMapping.ToContract(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Names.TagEntity> MapCollection5(global::System.Collections.Generic.List<global::Names.Tag> source)
+        {
+            var count = source.Count;
+            var result = new global::System.Collections.Generic.List<global::Names.TagEntity>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            var items = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(source);
+            for (var i = 0; i < items.Length; i++)
+            {
+                var item = items[i];
+                target[i] = global::Names.TagEntityMapping.ToEntity(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Names.TagEntity> MapCollection6(global::Names.Tag[] source)
+        {
+            var count = source.Length;
+            var result = new global::System.Collections.Generic.List<global::Names.TagEntity>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            for (var i = 0; i < source.Length; i++)
+            {
+                var item = source[i];
+                target[i] = global::Names.TagEntityMapping.ToEntity(item);
+            }
+            return result;
         }
     }
 }

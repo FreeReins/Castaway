@@ -12,6 +12,8 @@ public static partial class MapperlyMapper
 {
     public static partial PersonDto Map(Person source);
 
+    public static partial List<PersonDto> Map(List<Person> source);
+
     public static partial OrderDto Map(Order source);
 
     public static partial PersonRecord MapRecord(Person source);

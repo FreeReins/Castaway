@@ -19,6 +19,18 @@ public static class ManualMapper
         Status = source.Status,
     };
 
+    /// <summary>The loop most people write: a list at its final size, filled with Add.</summary>
+    public static List<PersonDto> Map(List<Person> source)
+    {
+        var result = new List<PersonDto>(source.Count);
+        foreach (var person in source)
+        {
+            result.Add(Map(person));
+        }
+
+        return result;
+    }
+
     public static OrderDto Map(Order source)
     {
         var lines = new List<OrderLineDto>(source.Lines.Count);
