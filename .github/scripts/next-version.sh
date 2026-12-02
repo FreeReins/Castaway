@@ -3,7 +3,7 @@
 # the last vX.Y.Z tag:
 #   feat: ...                                   a minor release
 #   fix: ... or perf: ...                       a patch release
-#   type!: ... or a "BREAKING CHANGE:" footer   a major release (a minor one while the version is below 1.0.0)
+#   type!: ... or a "BREAKING CHANGE:" footer   a major release
 #   anything else (docs:, chore:, ci:, ...)     no release
 # With no tag yet, the first release is INITIAL_VERSION (default 0.1.0).
 # Prints the lines below, and adds them to $GITHUB_OUTPUT when run in GitHub Actions:
@@ -38,7 +38,6 @@ elif [[ -z "$previous" ]]; then
     version="$initial"
 else
     IFS=. read -r major minor patch <<< "${previous#v}"
-    if (( bump == 3 && major == 0 )); then bump=2; fi
     case $bump in
         3) version="$((major + 1)).0.0" ;;
         2) version="$major.$((minor + 1)).0" ;;

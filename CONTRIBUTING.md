@@ -82,7 +82,7 @@ isn't. The release workflow reads the messages since the last tag and picks the 
 |---|---|
 | `fix:`, `perf:` (`fix(emit): ...` with a scope) | patch, 1.4.2 → 1.4.3 |
 | `feat:` | minor, 1.4.2 → 1.5.0 |
-| `feat!:` or any type with `!`, or a `BREAKING CHANGE:` line in the description | major, 1.4.2 → 2.0.0 (minor below 1.0) |
+| `feat!:` or any type with `!`, or a `BREAKING CHANGE:` line in the description | major, 1.4.2 → 2.0.0 (0.2.0 → 1.0.0) |
 | `docs:`, `test:`, `refactor:`, `build:`, `ci:`, `chore:`, `style:`, `revert:` | none; they ship with the next release |
 
 The version exists only there. The `.csproj` says `0.0.0-dev`, so a local pack is never mistaken for a release, and
