@@ -11,8 +11,9 @@
     <Version>0.0.0-dev</Version>
     <PackageId>Castaway</PackageId>
     <Authors>FreeReins Software</Authors>
-    <Description>Writes object-mapping code at compile time. Put [MapsTo(typeof(Target))] on a class and get plain extension methods that copy every property both ways, with no reflection and no run-time dependency.</Description>
-    <PackageTags>mapper;mapping;object-mapper;source-generator;roslyn</PackageTags>
+    <Title>Castaway: compile-time object mapper for C# and .NET</Title>
+    <Description>Fast, reflection-free object mapper for C#, built as a source generator. Put [MapsTo(typeof(Target))] on a class and get extension methods that map entities, DTOs and view models both ways, written as plain C# at compile time. As fast as hand-written code and faster on lists. A property with no match is a build error, not a silent null. No run-time dependency, safe for trimming and Native AOT, and works on .NET 5 to 10, .NET Framework and netstandard2.0. A free, MIT-licensed alternative to AutoMapper.</Description>
+    <PackageTags>mapper;mapping;object-mapper;object-mapping;automapper;automapper-alternative;mapperly;dto;viewmodel;source-generator;roslyn;code-generation;compile-time;reflection-free;aot;native-aot;performance;csharp;dotnet</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/FreeReins/Castaway</PackageProjectUrl>
     <RepositoryUrl>https://github.com/FreeReins/Castaway</RepositoryUrl>

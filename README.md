@@ -1,15 +1,34 @@
-# Castaway
+# Castaway: compile-time object mapper for C# and .NET
 
 [![NuGet](https://img.shields.io/nuget/v/Castaway?logo=nuget&label=NuGet)](https://www.nuget.org/packages/Castaway)
+[![Downloads](https://img.shields.io/nuget/dt/Castaway?logo=nuget&label=Downloads)](https://www.nuget.org/packages/Castaway)
 [![Release](https://github.com/FreeReins/Castaway/actions/workflows/release.yml/badge.svg)](https://github.com/FreeReins/Castaway/actions/workflows/release.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/FreeReins/Castaway/blob/main/LICENSE)
 
-Castaway writes your object-mapping code for you, at compile time. Put `[MapsTo(typeof(Target))]` on a class and
-the compiler gets plain extension methods that copy every property both ways. There's no reflection, no run-time
-configuration and no run-time dependency. A property with no match is a build error, not a silent gap.
+**Castaway is a fast, reflection-free object mapper for C#, built as a Roslyn source generator.** Add one attribute
+and your entities, DTOs, view models and API contracts get mapping methods in both directions, written at compile
+time as plain C#. There's no reflection, no run-time configuration and no run-time dependency. If you forget a
+property, the build fails, so mapping bugs don't make it to production.
 
-The generated code is ordinary C# that you can read and step through. It's as fast as code written by hand,
-because it's the same code you'd write by hand (see [Performance](#performance)).
+```csharp
+[MapsTo(typeof(ProductDto))]
+public class Product { /* ... */ }
+
+var dto = product.ToProductDto();   // generated at compile time
+var back = dto.ToProduct();         // and the way back, for free
+```
+
+- ⚡ **As fast as hand-written code**, and [faster on lists](#performance): it beats Mapperly, Mapster and the
+  usual hand-written loop on 20- and 500-item collections.
+- 🛡️ **Mapping mistakes are build errors.** A property with no match is error
+  [CAST001](#diagnostics), not a silent `null` you find in production.
+- 🔍 **Code you can read.** Go To Definition takes you to ordinary C#. Set breakpoints in it, step through it and
+  review it in a diff.
+- 📦 **Nothing ships with your app.** It's a development-only package with no run-time assembly and no
+  dependencies. With no reflection, there's nothing for trimming or Native AOT to break.
+- 🎯 **Runs on every project.** Your project can target .NET 5 to 10, .NET Framework, or netstandard2.0 and 2.1.
+- 🆓 **MIT-licensed.** If you're moving off AutoMapper after its license change, Castaway is a free, compile-time
+  alternative.
 
 ## Install
 
@@ -17,8 +36,8 @@ because it's the same code you'd write by hand (see [Performance](#performance))
 dotnet add package Castaway
 ```
 
-This adds the latest version. The package is a development dependency: it runs in the compiler and isn't copied to
-your output.
+This adds the latest version. Castaway is a development dependency: it runs in the compiler and isn't copied to
+your build output.
 
 It works in any project built with the .NET 8 SDK or later (Visual Studio 17.8+), **whatever the project
 targets**: .NET 5 to 10, .NET Framework, netstandard2.0 or 2.1. The generated code is C# 7.3, and newer
@@ -26,6 +45,8 @@ features are used only where your project has them: nullable annotations from C#
 .NET 8+.
 
 ## Quick start
+
+Put `[MapsTo]` on one of the two classes:
 
 ```csharp
 using Castaway;
@@ -38,13 +59,52 @@ public class ProductEntity
     public List<ReviewEntity> Reviews { get; set; } = [];
 }
 
+public class Product
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+    public List<Review> Reviews { get; set; } = [];
+}
+```
+
+Then call the generated extension methods:
+
+```csharp
 var product = entity.ToProduct();        // ProductEntity -> Product
 var back = product.ToProductEntity();    // Product -> ProductEntity
 ```
 
+That's all. `ReviewEntity` gets its own `[MapsTo(typeof(Review))]`, and the generated code calls it for each
+review. [samples/](https://github.com/FreeReins/Castaway/tree/main/samples) has a complete, runnable example.
+
+### What it writes
+
 Castaway writes a static class `ProductEntityMapping` beside `ProductEntity`. It's public if both types are public,
-and internal otherwise. `ReviewEntity` needs its own `[MapsTo]`, and the generated code calls it for each review.
-[samples/](https://github.com/FreeReins/Castaway/tree/main/samples) has a complete example.
+and internal otherwise. Here it is, trimmed for reading:
+
+```csharp
+public static class ProductEntityMapping
+{
+    public static Product ToProduct(this ProductEntity source)
+    {
+        return new Product
+        {
+            Id = source.Id,
+            Name = source.Name,
+            Reviews = MapCollection1(source.Reviews), // a sized loop calling ReviewEntityMapping.ToReview
+        };
+    }
+
+    public static ProductEntity ToProductEntity(this Product source) { /* the same, the other way */ }
+}
+```
+
+It's the code you'd write by hand, but you don't have to keep it in sync. Add a property to `Product` and forget
+it on `ProductEntity`, and the build stops:
+
+```text
+error CAST001: Product.Sku has no match on ProductEntity. Add it there, or mark it [MapIgnore].
+```
 
 ## Features
 
@@ -60,53 +120,17 @@ and internal otherwise. `ReviewEntity` needs its own `[MapsTo]`, and the generat
 | Custom conversion | `[MapWith(typeof(Converters), nameof(Read), nameof(Write))]` on either property. `Read` converts from the class with `[MapsTo]` to its target, and `Write` converts back. Both are static methods, checked at compile time |
 | Init-only and `required` properties | Supported: the generated code uses object initializers |
 | Inherited properties | Included |
+| Nullable reference types | Checked: a value that can be null won't go into a property that can't hold it ([CAST004](#diagnostics)) |
 
-The attributes are written into your project by the generator. If two projects that share internals both use
-Castaway, define `CASTAWAY_NO_ATTRIBUTES` in one of them.
-
-## Diagnostics
-
-Every problem is a build error with a message that says what to do.
-
-| Id | When |
-|---|---|
-| CAST001 | A settable property has no match on the other type. Add it there, or mark it `[MapIgnore]` |
-| CAST002 | `[MapFrom]` names a property that doesn't exist |
-| CAST003 | A `[MapWith]` method is missing, isn't static, or has the wrong parameter or return type |
-| CAST004 | A value that can be null would go into a property that can't hold null |
-| CAST005 | Two properties have different types and there's no mapping between them |
-| CAST006 | A mapped type is private or protected |
-| CAST007 | A type mapped to has no accessible parameterless constructor, or is abstract |
-| CAST008 | A mapped type is generic |
-| CAST009 | `[MapWith]` gives no method for the way back on a two-way mapping |
-| CAST010 | Two mappings would make methods with the same name and parameter |
-| CAST011 | Both properties of a pair have `[MapWith]` |
-| CAST012 | Two types would get a mapping class with the same name (a nested `Outer.Inner` and a type `OuterInner`) |
-
-## Seeing the generated code
-
-Go To Definition on a mapping method opens the generated file. To keep the files on disk (to read in review or
-diff after an upgrade), add this to the project file:
-
-```xml
-<PropertyGroup>
-  <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
-  <CompilerGeneratedFilesOutputPath>Generated</CompilerGeneratedFilesOutputPath>
-</PropertyGroup>
-<ItemGroup>
-  <Compile Remove="Generated/**" />
-</ItemGroup>
-```
-
-Each class with `[MapsTo]` gets its own file. The generator rewrites a file only when that class, or a mapping it
-calls, changes, so it stays out of the way of the editor in large projects.
+The generator writes the attributes into your project. If two projects that share internals both use Castaway,
+define `CASTAWAY_NO_ATTRIBUTES` in one of them.
 
 ## Performance
 
 Castaway writes concrete, non-generic code. Every property is a direct assignment, every nested type is a direct
 static call, and every collection is a loop over a known count. Nothing runs through reflection, delegates,
-dictionaries or generic dispatch, so there's nothing to warm up. On .NET 8 and later, lists are filled through
-`CollectionsMarshal` spans.
+dictionaries or generic dispatch, so there's no startup cost and nothing to warm up. On .NET 8 and later, lists are
+filled through `CollectionsMarshal` spans.
 
 Measured with BenchmarkDotNet 0.15.8 on .NET 10, AMD Ryzen 9 5900X, Linux. Mean time per mapping (lower is better);
 every mapper allocates the same memory. "Nested" is an order with a customer, N lines and a list of three tags, and
@@ -144,7 +168,65 @@ Run them yourself:
 dotnet run -c Release --project benchmarks/Castaway.Benchmarks -- --filter '*'
 ```
 
-## Not yet
+## Diagnostics
+
+Every problem is a build error with a message that says what to do.
+
+| Id | When |
+|---|---|
+| CAST001 | A settable property has no match on the other type. Add it there, or mark it `[MapIgnore]` |
+| CAST002 | `[MapFrom]` names a property that doesn't exist |
+| CAST003 | A `[MapWith]` method is missing, isn't static, or has the wrong parameter or return type |
+| CAST004 | A value that can be null would go into a property that can't hold null |
+| CAST005 | Two properties have different types and there's no mapping between them |
+| CAST006 | A mapped type is private or protected |
+| CAST007 | A type mapped to has no accessible parameterless constructor, or is abstract |
+| CAST008 | A mapped type is generic |
+| CAST009 | `[MapWith]` gives no method for the way back on a two-way mapping |
+| CAST010 | Two mappings would make methods with the same name and parameter |
+| CAST011 | Both properties of a pair have `[MapWith]` |
+| CAST012 | Two types would get a mapping class with the same name (a nested `Outer.Inner` and a type `OuterInner`) |
+
+## Seeing the generated code
+
+Go To Definition on a mapping method opens the generated file. To keep the files on disk (to read in review or
+diff after an upgrade), add this to the project file:
+
+```xml
+<PropertyGroup>
+  <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+  <CompilerGeneratedFilesOutputPath>Generated</CompilerGeneratedFilesOutputPath>
+</PropertyGroup>
+<ItemGroup>
+  <Compile Remove="Generated/**" />
+</ItemGroup>
+```
+
+Each class with `[MapsTo]` gets its own file. The generator is incremental: it rewrites a file only when that
+class, or a mapping it calls, changes, so it stays out of the way of the editor in large solutions.
+
+## FAQ
+
+**Is Castaway an alternative to AutoMapper?**
+Yes. It covers the common case, copying properties between entities, DTOs and view models, with code written at
+compile time instead of reflection at run time. It's MIT-licensed, and a missing property is a build error rather
+than something `AssertConfigurationIsValid` has to find at run time.
+
+**How is it different from Mapperly?**
+Both are source generators. Castaway maps both ways from one attribute on the class itself, with no mapper class to
+declare, and treats every unmatched property as an error by default. It's also faster on collections (see the
+[benchmarks](#performance)).
+
+**Does it work with Native AOT and trimming?**
+The generated code is plain property assignments and loops, with no reflection, so there's nothing for the trimmer
+to remove or for AOT to fail on.
+
+**Does it work with Entity Framework Core, ASP.NET Core, Blazor or MAUI?**
+Yes. Castaway maps plain C# classes, so it works anywhere they do. It doesn't generate `IQueryable` projections.
+
+## Roadmap
+
+These aren't supported yet:
 
 - Positional records and constructor mapping (targets need a parameterless constructor)
 - Flattening (`Customer.Name` to `CustomerName`) and unflattening
@@ -152,26 +234,33 @@ dotnet run -c Release --project benchmarks/Castaway.Benchmarks -- --filter '*'
 - Dictionaries (they're assigned as they are, not copied)
 - Mapping into an existing object, and top-level collection methods (`List<A>` to `List<B>`)
 - Converters that take the parent object, and async conversions
-- Run-time configuration (by design: everything is decided at compile time)
 - Object graphs with cycles
+
+Run-time configuration is left out on purpose: everything is decided at compile time.
+
+Need one of these? [Open an issue](https://github.com/FreeReins/Castaway/issues). Hearing what people use helps
+decide what comes next.
 
 ## Versions
 
-Castaway follows [semantic versioning](https://semver.org). Versions aren't written in the code: every merge to
-`main` that fixes or adds something is released to NuGet straight away, and its version comes from the commit
-messages (a fix is a patch, a feature is a minor version, a breaking change is a major one). While the version is
-below 1.0, a breaking change raises the minor version.
+Castaway follows [semantic versioning](https://semver.org). Every merge to `main` that fixes or adds something is
+released to NuGet straight away, and its version comes from the commit messages (a fix is a patch, a feature is a
+minor version, a breaking change is a major one). While the version is below 1.0, a breaking change raises the
+minor version.
 
-What changed in each version is in the [releases](https://github.com/FreeReins/Castaway/releases), and the generated code says which version wrote it
-in its `[GeneratedCode]` attribute.
+What changed in each version is in the [releases](https://github.com/FreeReins/Castaway/releases), and the
+generated code says which version wrote it in its `[GeneratedCode]` attribute.
 
 ## Contributing
 
-See [CONTRIBUTING.md](https://github.com/FreeReins/Castaway/blob/main/CONTRIBUTING.md). Run `scripts/check.sh` before opening a pull request.
+Bug reports, feature requests and pull requests are welcome. See
+[CONTRIBUTING.md](https://github.com/FreeReins/Castaway/blob/main/CONTRIBUTING.md), and run `scripts/check.sh`
+before opening a pull request.
 
 ## Support the project
 
-If Castaway saves you time, you can [buy me a coffee](https://buymeacoffee.com/strifer.btw).
+If Castaway saves you time, ⭐ [star the repository](https://github.com/FreeReins/Castaway) so other .NET developers
+can find it, or [buy me a coffee](https://buymeacoffee.com/strifer.btw).
 
 ## License
 
