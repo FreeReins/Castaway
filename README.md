@@ -250,6 +250,11 @@ minor version, a breaking change is a major one).
 What changed in each version is in the [releases](https://github.com/FreeReins/Castaway/releases), and the
 generated code says which version wrote it in its `[GeneratedCode]` attribute.
 
+## Used by
+
+- [ChefBot](https://github.com/FreeReins/chef-bot), a self-hosted meal planner: every stored entity's mapping to
+  its data contract.
+
 ## Contributing
 
 Bug reports, feature requests and pull requests are welcome. See
