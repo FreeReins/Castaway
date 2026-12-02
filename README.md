@@ -116,7 +116,8 @@ error CAST001: Product.Sku has no match on ProductEntity. Add it there, or mark 
 | Collections of plain values | Copied, never shared. Reads any `IEnumerable<T>`; writes `T[]`, `List<T>`, `IList<T>`, `ICollection<T>`, `IEnumerable<T>`, `IReadOnlyList<T>`, `IReadOnlyCollection<T>`, `HashSet<T>`, `ISet<T>` |
 | Nested mapped types | A property whose type has its own `[MapsTo]` calls that type's method: single values, collections, nullable or not |
 | Different name | `[MapFrom(nameof(Source.Other))]` on either property |
-| Skip | `[MapIgnore]` on either property |
+| Flattening | `CustomerName = source.Customer.Name`, and `CustomerAddressCity` from `Customer.Address.City`, for a property no other property matches. If `Customer` can be null, so must `CustomerName`, which then gets null. It works on either type, one way: the way back would need unflattening, so a two-way mapping needs a `Customer` to map back from, or `Direction` ([CAST015](#diagnostics)) |
+| Skip | `[MapIgnore]` on either property. On `Customer`, it also stops `CustomerName` being flattened from it |
 | Custom conversion | `[MapWith(typeof(Converters), nameof(Read), nameof(Write))]` on either property. `Read` converts from the class with `[MapsTo]` to its target, and `Write` converts back. Both are static methods, checked at compile time |
 | Init-only and `required` properties | Supported: the generated code uses object initializers |
 | Constructors and positional records | A type with no parameterless constructor is created through the constructor with the most parameters. Each parameter takes the property with the same name, ignoring case (`id` gets `Id`), so `record ProductDto(int Id, string Name)` works, as do `[property: MapFrom]` and `[MapWith]`. Properties the constructor doesn't set go in an object initializer |
@@ -202,6 +203,7 @@ Every problem is a build error with a message that says what to do.
 | CAST012 | Two types would get a mapping class with the same name (a nested `Outer.Inner` and a type `OuterInner`) |
 | CAST013 | A type mapped to has no parameterless constructor, and more than one with the most parameters |
 | CAST014 | A constructor parameter has no matching property on the other type, or its property is `[MapIgnore]` |
+| CAST015 | A property is only read by flattening, and the way back, which can't unflatten it, would leave it unset |
 
 ## Seeing the generated code
 
@@ -242,12 +244,14 @@ Yes. Castaway maps plain C# classes, so it works anywhere they do. It doesn't ge
 
 ## Roadmap
 
-These aren't supported yet:
+These aren't supported yet, most useful first:
 
-- Flattening (`Customer.Name` to `CustomerName`) and unflattening
-- Generic types
+- Top-level collection methods (`List<A>` to `List<B>`), so a list needs no `Select(x => x.ToB()).ToList()`
+- Mapping into an existing object, for updating a tracked entity from a request
+- Unflattening (`CustomerName` back to `Customer.Name`), so flattening works both ways
+- Flattening paths named in `[MapFrom]` (`Customer.Name`), for names that don't spell the path
 - Dictionaries (they're assigned as they are, not copied)
-- Mapping into an existing object, and top-level collection methods (`List<A>` to `List<B>`)
+- Generic types
 - Converters that take the parent object, and async conversions
 - Object graphs with cycles
 

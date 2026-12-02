@@ -25,14 +25,14 @@ internal static class PairBuilder
         var emitTo = direction != 2 && CheckCreatable(target, compilation, location, diagnostics, out toConstructor);
         var emitFrom = direction != 1 && CheckCreatable(source, compilation, location, diagnostics, out fromConstructor);
 
-        var links = PropertyLinker.Link(source, target, compilation, location, diagnostics);
+        var links = PropertyLinker.Link(source, target, compilation, location, diagnostics, emitTo, emitFrom, out var flats);
         for (var i = 0; i < links.Count; i++)
         {
             links[i] = links[i] with { Converter = Converter(source, target, links[i], location, diagnostics) };
         }
 
-        var toMembers = emitTo ? Members(source, target, toConstructor, links, true, compilation, location, diagnostics) : [];
-        var fromMembers = emitFrom ? Members(target, source, fromConstructor, links, false, compilation, location, diagnostics) : [];
+        var toMembers = emitTo ? Members(source, target, toConstructor, links, flats, true, compilation, location, diagnostics) : [];
+        var fromMembers = emitFrom ? Members(target, source, fromConstructor, links, flats, false, compilation, location, diagnostics) : [];
 
         return new PairModel(
             SourceName: TypeFacts.NonNullCodeName(source),
@@ -52,13 +52,14 @@ internal static class PairBuilder
 
     /// <summary>
     /// The members of one method: the constructor's arguments first, in order, then the properties the initializer
-    /// sets. A property the constructor fills isn't set again.
+    /// sets, linked ones before flattened ones. A property the constructor fills isn't set again.
     /// </summary>
     private static List<MemberMap> Members(
         INamedTypeSymbol fromType,
         INamedTypeSymbol toType,
         IMethodSymbol? constructor,
         List<PropertyLink> links,
+        List<FlatLink> flats,
         bool forward,
         CSharpCompilation compilation,
         LocationInfo? location,
@@ -66,7 +67,7 @@ internal static class PairBuilder
     {
         var members = new List<MemberMap>();
         var filled = new HashSet<IPropertySymbol>(SymbolEqualityComparer.Default);
-        var arguments = ArgumentMatcher.Match(constructor, fromType, toType, links, forward, compilation, location, diagnostics, filled);
+        var arguments = ArgumentMatcher.Match(constructor, fromType, toType, links, flats, forward, compilation, location, diagnostics, filled);
         for (var i = 0; i < arguments.Count; i++)
         {
             var argument = arguments[i] is { } request ? MemberClassifier.Classify(request, compilation, location, diagnostics) : null;
@@ -80,6 +81,18 @@ internal static class PairBuilder
             if (!filled.Contains(to) && TypeFacts.CanRead(from, compilation) && TypeFacts.CanWrite(to, compilation))
             {
                 var request = new ConversionRequest(fromType, from, toType, to, to.Type, link.Converter, link.ConverterMethod(forward), IsArgument: false);
+                if (MemberClassifier.Classify(request, compilation, location, diagnostics) is { } member)
+                {
+                    members.Add(member);
+                }
+            }
+        }
+
+        foreach (var flat in flats)
+        {
+            if (flat.Forward == forward && !filled.Contains(flat.To) && TypeFacts.CanWrite(flat.To, compilation))
+            {
+                var request = flat.Request(fromType, toType, flat.To, flat.To.Type, isArgument: false);
                 if (MemberClassifier.Classify(request, compilation, location, diagnostics) is { } member)
                 {
                     members.Add(member);

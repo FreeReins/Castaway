@@ -375,6 +375,8 @@ internal static class Sources
 
     public const string Constructors = ConstructorSource.Text;
 
+    public const string Flattening = FlatteningSource.Text;
+
     /// <summary>C# 7.3 with no nullable annotations, as in a netstandard2.0 or .NET Framework project.</summary>
     public const string Legacy = """
         using System.Collections.Generic;

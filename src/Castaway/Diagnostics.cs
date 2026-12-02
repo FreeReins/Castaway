@@ -75,6 +75,11 @@ internal static class Diagnostics
         "Constructor parameter has no match",
         "{0}({1}) has no match on {2}. Add a property named {3} to {2}, or link one with [MapFrom]. Constructor parameters can't be ignored.");
 
+    public static readonly DiagnosticDescriptor FlattenedOneWay = Error(
+        "CAST015",
+        "Flattened property can't be mapped back",
+        "{0}.{1} is flattened into {2}.{3}, but flattened values can't be unflattened yet, so mapping back from {2} would leave {0}.{1} unset. Set Direction = MapDirection.{4} on [MapsTo], or add a property named {1} to {2}.");
+
     private static DiagnosticDescriptor Error(string id, string title, string message) =>
         new(id, title, message, "Castaway", DiagnosticSeverity.Error, isEnabledByDefault: true);
 }

@@ -141,11 +141,43 @@ internal sealed class MappingEmitter
             return null;
         }
 
-        var read = "source." + member.SourceName;
         if (member.Kind == MemberKind.Direct)
         {
-            return read;
+            return "source." + NullConditional(member);
         }
+
+        var value = Converted(member, "source." + member.SourceName);
+        if (value is null || member.NullGuards.Count == 0)
+        {
+            return value;
+        }
+
+        var checks = new List<string>();
+        foreach (var guard in member.NullGuards)
+        {
+            checks.Add($"source.{guard} is null");
+        }
+
+        var empty = member.GuardTypeName is null ? "null" : $"default({member.GuardTypeName})";
+        return $"{string.Join(" || ", checks)} ? {empty} : {value}";
+    }
+
+    /// <summary>The path with <c>?.</c> after each part that's checked for null: <c>Customer?.Name</c>.</summary>
+    private static string NullConditional(MemberMap member)
+    {
+        var path = member.SourceName;
+        for (var i = member.NullGuards.Count - 1; i >= 0; i--)
+        {
+            var end = member.NullGuards[i].Length;
+            path = path.Substring(0, end) + "?" + path.Substring(end);
+        }
+
+        return path;
+    }
+
+    /// <summary>The value of a member that isn't a plain read, before any null guard of a flattened path.</summary>
+    private string? Converted(MemberMap member, string read)
+    {
 
         if (member.Kind == MemberKind.Converter)
         {

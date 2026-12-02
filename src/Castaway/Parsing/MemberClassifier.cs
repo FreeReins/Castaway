@@ -12,6 +12,55 @@ internal static class MemberClassifier
     public static MemberMap? Classify(ConversionRequest request, CSharpCompilation compilation, LocationInfo? fallback, List<DiagnosticInfo> diagnostics)
     {
         var location = LocationOf(request.To, fallback) ?? LocationOf(request.From, fallback);
+        if (!NullGuards(request, location, diagnostics, out var guards))
+        {
+            return null;
+        }
+
+        var member = ClassifyValue(request, compilation, location, diagnostics);
+        return member is null || guards.Count == 0
+            ? member
+            : member with
+            {
+                NullGuards = new EquatableArray<string>([.. guards]),
+                GuardTypeName = request.ToValueType.IsValueType ? TypeFacts.CodeName(request.ToValueType) : null,
+            };
+    }
+
+    /// <summary>
+    /// The parts of a flattened path to check for null. A part that may be null is checked when the destination can
+    /// hold null; when it can't, a part declared nullable (<c>Customer?</c>) is CAST004 and false is returned, and
+    /// one without annotations is read as it is, like the rest of the code in that project.
+    /// </summary>
+    private static bool NullGuards(ConversionRequest request, LocationInfo? location, List<DiagnosticInfo> diagnostics, out List<string> guards)
+    {
+        guards = new List<string>();
+        var path = string.Empty;
+        foreach (var part in request.Through ?? [])
+        {
+            path = path.Length == 0 ? part.Name : path + "." + part.Name;
+            if (!TypeFacts.IsNullable(part.Type))
+            {
+                continue;
+            }
+
+            if (TypeFacts.IsNullable(request.ToValueType))
+            {
+                guards.Add(path);
+            }
+            else if (part.Type.NullableAnnotation == NullableAnnotation.Annotated)
+            {
+                diagnostics.Add(DiagnosticInfo.Create(
+                    Diagnostics.NullableToNonNullable, location, $"{request.FromType.Name}.{path}", request.ToLabel));
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static MemberMap? ClassifyValue(ConversionRequest request, CSharpCompilation compilation, LocationInfo? location, List<DiagnosticInfo> diagnostics)
+    {
         if (request.Converter is not null)
         {
             return Converter(request, compilation, location, diagnostics);
@@ -69,6 +118,8 @@ internal static class MemberClassifier
         DestinationItemName: null,
         CheckNull: false,
         CheckItemNull: false,
+        NullGuards: EquatableArray<string>.Empty,
+        GuardTypeName: null,
         Labels: new MemberLabels(string.Empty, string.Empty, string.Empty, string.Empty),
         Location: null);
 
@@ -135,7 +186,7 @@ internal static class MemberClassifier
         var labels = new MemberLabels(request.FromLabel, TypeFacts.Display(from), request.ToLabel, TypeFacts.Display(to));
         return new MemberMap(
             DestinationName: request.To.Name,
-            SourceName: request.From.Name,
+            SourceName: request.SourcePath,
             Kind: kind,
             IsArgument: request.IsArgument,
             Converter: converter,
@@ -148,6 +199,8 @@ internal static class MemberClassifier
             DestinationItemName: destinationItem is null ? null : TypeFacts.CodeName(destinationItem),
             CheckNull: TypeFacts.IsNullable(from) && TypeFacts.IsNullable(to),
             CheckItemNull: kind == MemberKind.NestedCollection && TypeFacts.IsNullable(sourceItem!) && TypeFacts.IsNullable(destinationItem!),
+            NullGuards: EquatableArray<string>.Empty,
+            GuardTypeName: null,
             Labels: labels,
             Location: location);
     }
