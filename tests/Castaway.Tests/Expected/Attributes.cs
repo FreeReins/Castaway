@@ -21,6 +21,15 @@ namespace Recipes
             };
         }
 
+        /// <summary>Sets the properties of <paramref name="destination"/> from <paramref name="source"/>.</summary>
+        public static void ToRecipe(this global::Recipes.RecipeEntity source, global::Recipes.Recipe destination)
+        {
+            destination.Title = source.Name;
+            destination.Id = source.Id;
+            destination.Tags = global::Recipes.Converters.Split(source.Tags);
+            destination.Steps = global::Recipes.Converters.Sorted(source.Steps);
+        }
+
         /// <summary>Creates a <see cref="global::Recipes.RecipeEntity"/> from <paramref name="source"/>.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static global::Recipes.RecipeEntity ToRecipeEntity(this global::Recipes.Recipe source)
@@ -32,6 +41,15 @@ namespace Recipes
                 Tags = global::Recipes.Converters.Join(source.Tags),
                 Steps = global::Recipes.Converters.Same(source.Steps),
             };
+        }
+
+        /// <summary>Sets the properties of <paramref name="destination"/> from <paramref name="source"/>.</summary>
+        public static void ToRecipeEntity(this global::Recipes.Recipe source, global::Recipes.RecipeEntity destination)
+        {
+            destination.Name = source.Title;
+            destination.Id = source.Id;
+            destination.Tags = global::Recipes.Converters.Join(source.Tags);
+            destination.Steps = global::Recipes.Converters.Same(source.Steps);
         }
 
         /// <summary>Creates a <see cref="global::Recipes.Recipe"/> from each item of <paramref name="source"/>, in order.</summary>

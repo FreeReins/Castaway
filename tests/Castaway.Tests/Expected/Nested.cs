@@ -18,6 +18,12 @@ namespace Orders
             };
         }
 
+        /// <summary>Sets the properties of <paramref name="destination"/> from <paramref name="source"/>.</summary>
+        public static void ToCustomer(this global::Orders.CustomerEntity source, global::Orders.Customer destination)
+        {
+            destination.Name = source.Name;
+        }
+
         /// <summary>Creates a <see cref="global::Orders.CustomerEntity"/> from <paramref name="source"/>.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static global::Orders.CustomerEntity ToCustomerEntity(this global::Orders.Customer source)
@@ -26,6 +32,12 @@ namespace Orders
             {
                 Name = source.Name,
             };
+        }
+
+        /// <summary>Sets the properties of <paramref name="destination"/> from <paramref name="source"/>.</summary>
+        public static void ToCustomerEntity(this global::Orders.Customer source, global::Orders.CustomerEntity destination)
+        {
+            destination.Name = source.Name;
         }
 
         /// <summary>Creates a <see cref="global::Orders.Customer"/> from each item of <paramref name="source"/>, in order.</summary>
@@ -189,6 +201,12 @@ namespace Orders
             };
         }
 
+        /// <summary>Sets the properties of <paramref name="destination"/> from <paramref name="source"/>.</summary>
+        public static void ToEntity(this global::Orders.Line source, global::Orders.LineEntity destination)
+        {
+            destination.Quantity = source.Quantity;
+        }
+
         /// <summary>Creates a <see cref="global::Orders.Line"/> from <paramref name="source"/>.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static global::Orders.Line ToLine(this global::Orders.LineEntity source)
@@ -197,6 +215,12 @@ namespace Orders
             {
                 Quantity = source.Quantity,
             };
+        }
+
+        /// <summary>Sets the properties of <paramref name="destination"/> from <paramref name="source"/>.</summary>
+        public static void ToLine(this global::Orders.LineEntity source, global::Orders.Line destination)
+        {
+            destination.Quantity = source.Quantity;
         }
 
         /// <summary>Creates a <see cref="global::Orders.LineEntity"/> from each item of <paramref name="source"/>, in order.</summary>
@@ -369,6 +393,21 @@ namespace Orders
             };
         }
 
+        /// <summary>Sets the properties of <paramref name="destination"/> from <paramref name="source"/>.</summary>
+        public static void ToOrder(this global::Orders.OrderEntity source, global::Orders.Order destination)
+        {
+            destination.Id = source.Id;
+            destination.Customer = global::Orders.CustomerEntityMapping.ToCustomer(source.Customer);
+            destination.Backup = source.Backup is null ? null : global::Orders.CustomerEntityMapping.ToCustomer(source.Backup);
+            destination.Lines = MapCollection1(source.Lines);
+            destination.Extra = MapCollection2(source.Extra);
+            destination.Indexed = MapCollection3(source.Indexed);
+            destination.Lazy = MapCollection4(source.Lazy);
+            destination.Counted = MapCollection5(source.Counted);
+            destination.Optional = source.Optional is null ? null : MapCollection6(source.Optional);
+            destination.Holes = MapCollection7(source.Holes);
+        }
+
         /// <summary>Creates a <see cref="global::Orders.OrderEntity"/> from <paramref name="source"/>.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static global::Orders.OrderEntity ToOrderEntity(this global::Orders.Order source)
@@ -386,6 +425,21 @@ namespace Orders
                 Optional = source.Optional is null ? null : MapCollection12(source.Optional),
                 Holes = MapCollection13(source.Holes),
             };
+        }
+
+        /// <summary>Sets the properties of <paramref name="destination"/> from <paramref name="source"/>.</summary>
+        public static void ToOrderEntity(this global::Orders.Order source, global::Orders.OrderEntity destination)
+        {
+            destination.Id = source.Id;
+            destination.Customer = global::Orders.CustomerEntityMapping.ToCustomerEntity(source.Customer);
+            destination.Backup = source.Backup is null ? null : global::Orders.CustomerEntityMapping.ToCustomerEntity(source.Backup);
+            destination.Lines = MapCollection8(source.Lines);
+            destination.Extra = MapCollection9(source.Extra);
+            destination.Indexed = MapCollection10(source.Indexed);
+            destination.Lazy = MapCollection10(source.Lazy);
+            destination.Counted = MapCollection11(source.Counted);
+            destination.Optional = source.Optional is null ? null : MapCollection12(source.Optional);
+            destination.Holes = MapCollection13(source.Holes);
         }
 
         /// <summary>Creates a <see cref="global::Orders.Order"/> from each item of <paramref name="source"/>, in order.</summary>

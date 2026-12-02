@@ -18,3 +18,7 @@ Console.WriteLine($"{products.Count} products mapped from an array.");
 
 var back = product.ToProductEntity();
 Console.WriteLine(back.Tags == entity.Tags && back.UnitPrice == entity.UnitPrice ? "Round trip ok." : "Round trip lost data.");
+
+product.Name = "Teapot, large";
+product.ToProductEntity(entity);
+Console.WriteLine($"Entity updated in place: {entity.Name}.");

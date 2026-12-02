@@ -19,6 +19,13 @@ namespace Shop
             };
         }
 
+        /// <summary>Sets the properties of <paramref name="destination"/> from <paramref name="source"/>.</summary>
+        public static void ToAddressDto(this global::Shop.Address source, global::Shop.AddressDto destination)
+        {
+            destination.City = source.City;
+            destination.Zip = source.Zip;
+        }
+
         /// <summary>Creates a <see cref="global::Shop.Address"/> from <paramref name="source"/>.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static global::Shop.Address ToAddress(this global::Shop.AddressDto source)
@@ -28,6 +35,13 @@ namespace Shop
                 City = source.City,
                 Zip = source.Zip,
             };
+        }
+
+        /// <summary>Sets the properties of <paramref name="destination"/> from <paramref name="source"/>.</summary>
+        public static void ToAddress(this global::Shop.AddressDto source, global::Shop.Address destination)
+        {
+            destination.City = source.City;
+            destination.Zip = source.Zip;
         }
 
         /// <summary>Creates a <see cref="global::Shop.AddressDto"/> from each item of <paramref name="source"/>, in order.</summary>
@@ -193,6 +207,14 @@ namespace Shop
             };
         }
 
+        /// <summary>Sets the properties of <paramref name="destination"/> from <paramref name="source"/>.</summary>
+        public static void ToCustomerDto(this global::Shop.Customer source, global::Shop.CustomerDto destination)
+        {
+            destination.Id = source.Id;
+            destination.Name = source.Name;
+            destination.Address = global::Shop.AddressMapping.ToAddressDto(source.Address);
+        }
+
         /// <summary>Creates a <see cref="global::Shop.Customer"/> from <paramref name="source"/>.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static global::Shop.Customer ToCustomer(this global::Shop.CustomerDto source)
@@ -203,6 +225,14 @@ namespace Shop
                 Name = source.Name,
                 Address = global::Shop.AddressMapping.ToAddress(source.Address),
             };
+        }
+
+        /// <summary>Sets the properties of <paramref name="destination"/> from <paramref name="source"/>.</summary>
+        public static void ToCustomer(this global::Shop.CustomerDto source, global::Shop.Customer destination)
+        {
+            destination.Id = source.Id;
+            destination.Name = source.Name;
+            destination.Address = global::Shop.AddressMapping.ToAddress(source.Address);
         }
 
         /// <summary>Creates a <see cref="global::Shop.CustomerDto"/> from each item of <paramref name="source"/>, in order.</summary>
@@ -367,6 +397,13 @@ namespace Shop
             };
         }
 
+        /// <summary>Sets the properties of <paramref name="destination"/> from <paramref name="source"/>.</summary>
+        public static void ToInvoiceDto(this global::Shop.Invoice source, global::Shop.InvoiceDto destination)
+        {
+            destination.Number = source.Number;
+            destination.CustomerName = source.Customer.Name;
+        }
+
         /// <summary>Creates a <see cref="global::Shop.InvoiceDto"/> from each item of <paramref name="source"/>, in order.</summary>
         public static global::System.Collections.Generic.List<global::Shop.InvoiceDto> ToInvoiceDtoList(this global::System.Collections.Generic.IEnumerable<global::Shop.Invoice> source)
         {
@@ -464,6 +501,19 @@ namespace Shop
                 ReferrerId = source.Referrer?.Id,
                 ReferrerAddress = source.Referrer is null ? null : global::Shop.AddressMapping.ToAddressDto(source.Referrer.Address),
             };
+        }
+
+        /// <summary>Sets the properties of <paramref name="destination"/> from <paramref name="source"/>.</summary>
+        public static void ToOrderDto(this global::Shop.Order source, global::Shop.OrderDto destination)
+        {
+            destination.Id = source.Id;
+            destination.Referrer = source.Referrer is null ? null : global::Shop.CustomerMapping.ToCustomerDto(source.Referrer);
+            destination.CustomerName = source.Customer.Name;
+            destination.CustomerAddressCity = source.Customer.Address.City;
+            destination.CustomerAddressZip = global::Shop.Codes.Zip(source.Customer.Address.Zip);
+            destination.ReferrerName = source.Referrer?.Name;
+            destination.ReferrerId = source.Referrer?.Id;
+            destination.ReferrerAddress = source.Referrer is null ? null : global::Shop.AddressMapping.ToAddressDto(source.Referrer.Address);
         }
 
         /// <summary>Creates a <see cref="global::Shop.OrderSummary"/> from <paramref name="source"/>.</summary>
@@ -638,6 +688,13 @@ namespace Shop
             };
         }
 
+        /// <summary>Sets the properties of <paramref name="destination"/> from <paramref name="source"/>.</summary>
+        public static void ToShipmentDto(this global::Shop.Shipment source, global::Shop.ShipmentDto destination)
+        {
+            destination.Customer = global::Shop.CustomerMapping.ToCustomerDto(source.Customer);
+            destination.CustomerName = source.Customer.Name;
+        }
+
         /// <summary>Creates a <see cref="global::Shop.Shipment"/> from <paramref name="source"/>.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static global::Shop.Shipment ToShipment(this global::Shop.ShipmentDto source)
@@ -646,6 +703,12 @@ namespace Shop
             {
                 Customer = global::Shop.CustomerMapping.ToCustomer(source.Customer),
             };
+        }
+
+        /// <summary>Sets the properties of <paramref name="destination"/> from <paramref name="source"/>.</summary>
+        public static void ToShipment(this global::Shop.ShipmentDto source, global::Shop.Shipment destination)
+        {
+            destination.Customer = global::Shop.CustomerMapping.ToCustomer(source.Customer);
         }
 
         /// <summary>Creates a <see cref="global::Shop.ShipmentDto"/> from each item of <paramref name="source"/>, in order.</summary>

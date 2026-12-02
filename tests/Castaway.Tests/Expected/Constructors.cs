@@ -275,6 +275,13 @@ namespace Shop
             };
         }
 
+        /// <summary>Sets the properties of <paramref name="destination"/> from <paramref name="source"/>.</summary>
+        public static void ToLine(this global::Shop.LineDto source, global::Shop.Line destination)
+        {
+            destination.Sku = source.Sku;
+            destination.Quantity = source.Quantity;
+        }
+
         /// <summary>Creates a <see cref="global::Shop.LineDto"/> from each item of <paramref name="source"/>, in order.</summary>
         public static global::System.Collections.Generic.List<global::Shop.LineDto> ToLineDtoList(this global::System.Collections.Generic.IEnumerable<global::Shop.Line> source)
         {
@@ -458,6 +465,19 @@ namespace Shop
                 Address = global::Shop.AddressMapping.ToAddress(source.Address),
                 Note = source.Note,
             };
+        }
+
+        /// <summary>Sets the properties of <paramref name="destination"/> from <paramref name="source"/>.</summary>
+        public static void ToOrder(this global::Shop.OrderDto source, global::Shop.Order destination)
+        {
+            destination.Customer = source.Buyer;
+            destination.Id = source.Id;
+            destination.Main = global::Shop.LineMapping.ToLine(source.Main);
+            destination.Lines = MapCollection2(source.Lines);
+            destination.Tags = new global::System.Collections.Generic.List<string>(source.Tags);
+            destination.Total = global::Shop.Money.FromCents(source.Total);
+            destination.Address = global::Shop.AddressMapping.ToAddress(source.Address);
+            destination.Note = source.Note;
         }
 
         /// <summary>Creates a <see cref="global::Shop.OrderDto"/> from each item of <paramref name="source"/>, in order.</summary>
