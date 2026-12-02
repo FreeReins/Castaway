@@ -245,8 +245,7 @@ decide what comes next.
 
 Castaway follows [semantic versioning](https://semver.org). Every merge to `main` that fixes or adds something is
 released to NuGet straight away, and its version comes from the commit messages (a fix is a patch, a feature is a
-minor version, a breaking change is a major one). While the version is below 1.0, a breaking change raises the
-minor version.
+minor version, a breaking change is a major one).
 
 What changed in each version is in the [releases](https://github.com/FreeReins/Castaway/releases), and the
 generated code says which version wrote it in its `[GeneratedCode]` attribute.
