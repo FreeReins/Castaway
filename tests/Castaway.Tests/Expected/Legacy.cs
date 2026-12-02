@@ -8,6 +8,7 @@ namespace Old
     public static class ItemMapping
     {
         /// <summary>Creates a <see cref="global::Old.ItemDto"/> from <paramref name="source"/>.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static global::Old.ItemDto ToItemDto(this global::Old.Item source)
         {
             return new global::Old.ItemDto
@@ -20,6 +21,7 @@ namespace Old
         }
 
         /// <summary>Creates a <see cref="global::Old.Item"/> from <paramref name="source"/>.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static global::Old.Item ToItem(this global::Old.ItemDto source)
         {
             return new global::Old.Item
@@ -29,6 +31,18 @@ namespace Old
                 Parts = source.Parts is null ? null : MapCollection2(source.Parts),
                 Main = source.Main is null ? null : global::Old.PartMapping.ToPart(source.Main),
             };
+        }
+
+        /// <summary>Creates a <see cref="global::Old.ItemDto"/> from each item of <paramref name="source"/>, in order.</summary>
+        public static global::System.Collections.Generic.List<global::Old.ItemDto> ToItemDtoList(this global::System.Collections.Generic.IEnumerable<global::Old.Item> source)
+        {
+            return MapCollection3(source);
+        }
+
+        /// <summary>Creates a <see cref="global::Old.Item"/> from each item of <paramref name="source"/>, in order.</summary>
+        public static global::System.Collections.Generic.List<global::Old.Item> ToItemList(this global::System.Collections.Generic.IEnumerable<global::Old.ItemDto> source)
+        {
+            return MapCollection4(source);
         }
 
         private static global::System.Collections.Generic.List<global::Old.PartDto> MapCollection1(global::System.Collections.Generic.List<global::Old.Part> source)
@@ -60,6 +74,132 @@ namespace Old
             }
             return result;
         }
+
+        private static global::System.Collections.Generic.List<global::Old.ItemDto> MapCollection3(global::System.Collections.Generic.IEnumerable<global::Old.Item> source)
+        {
+            if (source is global::System.Collections.Generic.List<global::Old.Item> list)
+            {
+                return MapCollection5(list);
+            }
+            if (source is global::Old.Item[] array)
+            {
+                return MapCollection6(array);
+            }
+            if (global::System.Linq.Enumerable.TryGetNonEnumeratedCount(source, out var count))
+            {
+                var result = new global::System.Collections.Generic.List<global::Old.ItemDto>(count);
+                global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+                var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+                var i = 0;
+                foreach (var item in source)
+                {
+                    target[i] = global::Old.ItemMapping.ToItemDto(item);
+                    i++;
+                }
+                return result;
+            }
+            else
+            {
+                var result = new global::System.Collections.Generic.List<global::Old.ItemDto>();
+                foreach (var item in source)
+                {
+                    result.Add(global::Old.ItemMapping.ToItemDto(item));
+                }
+                return result;
+            }
+        }
+
+        private static global::System.Collections.Generic.List<global::Old.Item> MapCollection4(global::System.Collections.Generic.IEnumerable<global::Old.ItemDto> source)
+        {
+            if (source is global::System.Collections.Generic.List<global::Old.ItemDto> list)
+            {
+                return MapCollection7(list);
+            }
+            if (source is global::Old.ItemDto[] array)
+            {
+                return MapCollection8(array);
+            }
+            if (global::System.Linq.Enumerable.TryGetNonEnumeratedCount(source, out var count))
+            {
+                var result = new global::System.Collections.Generic.List<global::Old.Item>(count);
+                global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+                var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+                var i = 0;
+                foreach (var item in source)
+                {
+                    target[i] = global::Old.ItemMapping.ToItem(item);
+                    i++;
+                }
+                return result;
+            }
+            else
+            {
+                var result = new global::System.Collections.Generic.List<global::Old.Item>();
+                foreach (var item in source)
+                {
+                    result.Add(global::Old.ItemMapping.ToItem(item));
+                }
+                return result;
+            }
+        }
+
+        private static global::System.Collections.Generic.List<global::Old.ItemDto> MapCollection5(global::System.Collections.Generic.List<global::Old.Item> source)
+        {
+            var count = source.Count;
+            var result = new global::System.Collections.Generic.List<global::Old.ItemDto>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            var items = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(source);
+            for (var i = 0; i < items.Length; i++)
+            {
+                var item = items[i];
+                target[i] = global::Old.ItemMapping.ToItemDto(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Old.ItemDto> MapCollection6(global::Old.Item[] source)
+        {
+            var count = source.Length;
+            var result = new global::System.Collections.Generic.List<global::Old.ItemDto>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            for (var i = 0; i < source.Length; i++)
+            {
+                var item = source[i];
+                target[i] = global::Old.ItemMapping.ToItemDto(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Old.Item> MapCollection7(global::System.Collections.Generic.List<global::Old.ItemDto> source)
+        {
+            var count = source.Count;
+            var result = new global::System.Collections.Generic.List<global::Old.Item>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            var items = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(source);
+            for (var i = 0; i < items.Length; i++)
+            {
+                var item = items[i];
+                target[i] = global::Old.ItemMapping.ToItem(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Old.Item> MapCollection8(global::Old.ItemDto[] source)
+        {
+            var count = source.Length;
+            var result = new global::System.Collections.Generic.List<global::Old.Item>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            for (var i = 0; i < source.Length; i++)
+            {
+                var item = source[i];
+                target[i] = global::Old.ItemMapping.ToItem(item);
+            }
+            return result;
+        }
     }
 }
 
@@ -74,6 +214,7 @@ namespace Old
     public static class PartMapping
     {
         /// <summary>Creates a <see cref="global::Old.PartDto"/> from <paramref name="source"/>.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static global::Old.PartDto ToPartDto(this global::Old.Part source)
         {
             return new global::Old.PartDto(
@@ -81,12 +222,151 @@ namespace Old
         }
 
         /// <summary>Creates a <see cref="global::Old.Part"/> from <paramref name="source"/>.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static global::Old.Part ToPart(this global::Old.PartDto source)
         {
             return new global::Old.Part
             {
                 Size = source.Size,
             };
+        }
+
+        /// <summary>Creates a <see cref="global::Old.PartDto"/> from each item of <paramref name="source"/>, in order.</summary>
+        public static global::System.Collections.Generic.List<global::Old.PartDto> ToPartDtoList(this global::System.Collections.Generic.IEnumerable<global::Old.Part> source)
+        {
+            return MapCollection1(source);
+        }
+
+        /// <summary>Creates a <see cref="global::Old.Part"/> from each item of <paramref name="source"/>, in order.</summary>
+        public static global::System.Collections.Generic.List<global::Old.Part> ToPartList(this global::System.Collections.Generic.IEnumerable<global::Old.PartDto> source)
+        {
+            return MapCollection2(source);
+        }
+
+        private static global::System.Collections.Generic.List<global::Old.PartDto> MapCollection1(global::System.Collections.Generic.IEnumerable<global::Old.Part> source)
+        {
+            if (source is global::System.Collections.Generic.List<global::Old.Part> list)
+            {
+                return MapCollection3(list);
+            }
+            if (source is global::Old.Part[] array)
+            {
+                return MapCollection4(array);
+            }
+            if (global::System.Linq.Enumerable.TryGetNonEnumeratedCount(source, out var count))
+            {
+                var result = new global::System.Collections.Generic.List<global::Old.PartDto>(count);
+                global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+                var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+                var i = 0;
+                foreach (var item in source)
+                {
+                    target[i] = global::Old.PartMapping.ToPartDto(item);
+                    i++;
+                }
+                return result;
+            }
+            else
+            {
+                var result = new global::System.Collections.Generic.List<global::Old.PartDto>();
+                foreach (var item in source)
+                {
+                    result.Add(global::Old.PartMapping.ToPartDto(item));
+                }
+                return result;
+            }
+        }
+
+        private static global::System.Collections.Generic.List<global::Old.Part> MapCollection2(global::System.Collections.Generic.IEnumerable<global::Old.PartDto> source)
+        {
+            if (source is global::System.Collections.Generic.List<global::Old.PartDto> list)
+            {
+                return MapCollection5(list);
+            }
+            if (source is global::Old.PartDto[] array)
+            {
+                return MapCollection6(array);
+            }
+            if (global::System.Linq.Enumerable.TryGetNonEnumeratedCount(source, out var count))
+            {
+                var result = new global::System.Collections.Generic.List<global::Old.Part>(count);
+                global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+                var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+                var i = 0;
+                foreach (var item in source)
+                {
+                    target[i] = global::Old.PartMapping.ToPart(item);
+                    i++;
+                }
+                return result;
+            }
+            else
+            {
+                var result = new global::System.Collections.Generic.List<global::Old.Part>();
+                foreach (var item in source)
+                {
+                    result.Add(global::Old.PartMapping.ToPart(item));
+                }
+                return result;
+            }
+        }
+
+        private static global::System.Collections.Generic.List<global::Old.PartDto> MapCollection3(global::System.Collections.Generic.List<global::Old.Part> source)
+        {
+            var count = source.Count;
+            var result = new global::System.Collections.Generic.List<global::Old.PartDto>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            var items = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(source);
+            for (var i = 0; i < items.Length; i++)
+            {
+                var item = items[i];
+                target[i] = global::Old.PartMapping.ToPartDto(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Old.PartDto> MapCollection4(global::Old.Part[] source)
+        {
+            var count = source.Length;
+            var result = new global::System.Collections.Generic.List<global::Old.PartDto>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            for (var i = 0; i < source.Length; i++)
+            {
+                var item = source[i];
+                target[i] = global::Old.PartMapping.ToPartDto(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Old.Part> MapCollection5(global::System.Collections.Generic.List<global::Old.PartDto> source)
+        {
+            var count = source.Count;
+            var result = new global::System.Collections.Generic.List<global::Old.Part>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            var items = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(source);
+            for (var i = 0; i < items.Length; i++)
+            {
+                var item = items[i];
+                target[i] = global::Old.PartMapping.ToPart(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Old.Part> MapCollection6(global::Old.PartDto[] source)
+        {
+            var count = source.Length;
+            var result = new global::System.Collections.Generic.List<global::Old.Part>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            for (var i = 0; i < source.Length; i++)
+            {
+                var item = source[i];
+                target[i] = global::Old.PartMapping.ToPart(item);
+            }
+            return result;
         }
     }
 }

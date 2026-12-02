@@ -9,6 +9,7 @@ namespace Lists
     public static class BagEntityMapping
     {
         /// <summary>Creates a <see cref="global::Lists.Bag"/> from <paramref name="source"/>.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static global::Lists.Bag ToBag(this global::Lists.BagEntity source)
         {
             return new global::Lists.Bag
@@ -25,6 +26,7 @@ namespace Lists
         }
 
         /// <summary>Creates a <see cref="global::Lists.BagEntity"/> from <paramref name="source"/>.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static global::Lists.BagEntity ToBagEntity(this global::Lists.Bag source)
         {
             return new global::Lists.BagEntity
@@ -38,6 +40,144 @@ namespace Lists
                 Maybe = source.Maybe is null ? null : new global::System.Collections.Generic.List<string>(source.Maybe),
                 Holes = new global::System.Collections.Generic.List<string?>(source.Holes),
             };
+        }
+
+        /// <summary>Creates a <see cref="global::Lists.Bag"/> from each item of <paramref name="source"/>, in order.</summary>
+        public static global::System.Collections.Generic.List<global::Lists.Bag> ToBagList(this global::System.Collections.Generic.IEnumerable<global::Lists.BagEntity> source)
+        {
+            return MapCollection1(source);
+        }
+
+        /// <summary>Creates a <see cref="global::Lists.BagEntity"/> from each item of <paramref name="source"/>, in order.</summary>
+        public static global::System.Collections.Generic.List<global::Lists.BagEntity> ToBagEntityList(this global::System.Collections.Generic.IEnumerable<global::Lists.Bag> source)
+        {
+            return MapCollection2(source);
+        }
+
+        private static global::System.Collections.Generic.List<global::Lists.Bag> MapCollection1(global::System.Collections.Generic.IEnumerable<global::Lists.BagEntity> source)
+        {
+            if (source is global::System.Collections.Generic.List<global::Lists.BagEntity> list)
+            {
+                return MapCollection3(list);
+            }
+            if (source is global::Lists.BagEntity[] array)
+            {
+                return MapCollection4(array);
+            }
+            if (global::System.Linq.Enumerable.TryGetNonEnumeratedCount(source, out var count))
+            {
+                var result = new global::System.Collections.Generic.List<global::Lists.Bag>(count);
+                global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+                var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+                var i = 0;
+                foreach (var item in source)
+                {
+                    target[i] = global::Lists.BagEntityMapping.ToBag(item);
+                    i++;
+                }
+                return result;
+            }
+            else
+            {
+                var result = new global::System.Collections.Generic.List<global::Lists.Bag>();
+                foreach (var item in source)
+                {
+                    result.Add(global::Lists.BagEntityMapping.ToBag(item));
+                }
+                return result;
+            }
+        }
+
+        private static global::System.Collections.Generic.List<global::Lists.BagEntity> MapCollection2(global::System.Collections.Generic.IEnumerable<global::Lists.Bag> source)
+        {
+            if (source is global::System.Collections.Generic.List<global::Lists.Bag> list)
+            {
+                return MapCollection5(list);
+            }
+            if (source is global::Lists.Bag[] array)
+            {
+                return MapCollection6(array);
+            }
+            if (global::System.Linq.Enumerable.TryGetNonEnumeratedCount(source, out var count))
+            {
+                var result = new global::System.Collections.Generic.List<global::Lists.BagEntity>(count);
+                global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+                var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+                var i = 0;
+                foreach (var item in source)
+                {
+                    target[i] = global::Lists.BagEntityMapping.ToBagEntity(item);
+                    i++;
+                }
+                return result;
+            }
+            else
+            {
+                var result = new global::System.Collections.Generic.List<global::Lists.BagEntity>();
+                foreach (var item in source)
+                {
+                    result.Add(global::Lists.BagEntityMapping.ToBagEntity(item));
+                }
+                return result;
+            }
+        }
+
+        private static global::System.Collections.Generic.List<global::Lists.Bag> MapCollection3(global::System.Collections.Generic.List<global::Lists.BagEntity> source)
+        {
+            var count = source.Count;
+            var result = new global::System.Collections.Generic.List<global::Lists.Bag>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            var items = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(source);
+            for (var i = 0; i < items.Length; i++)
+            {
+                var item = items[i];
+                target[i] = global::Lists.BagEntityMapping.ToBag(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Lists.Bag> MapCollection4(global::Lists.BagEntity[] source)
+        {
+            var count = source.Length;
+            var result = new global::System.Collections.Generic.List<global::Lists.Bag>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            for (var i = 0; i < source.Length; i++)
+            {
+                var item = source[i];
+                target[i] = global::Lists.BagEntityMapping.ToBag(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Lists.BagEntity> MapCollection5(global::System.Collections.Generic.List<global::Lists.Bag> source)
+        {
+            var count = source.Count;
+            var result = new global::System.Collections.Generic.List<global::Lists.BagEntity>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            var items = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(source);
+            for (var i = 0; i < items.Length; i++)
+            {
+                var item = items[i];
+                target[i] = global::Lists.BagEntityMapping.ToBagEntity(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Lists.BagEntity> MapCollection6(global::Lists.Bag[] source)
+        {
+            var count = source.Length;
+            var result = new global::System.Collections.Generic.List<global::Lists.BagEntity>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            for (var i = 0; i < source.Length; i++)
+            {
+                var item = source[i];
+                target[i] = global::Lists.BagEntityMapping.ToBagEntity(item);
+            }
+            return result;
         }
     }
 }

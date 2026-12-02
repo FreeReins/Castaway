@@ -9,6 +9,7 @@ namespace Recipes
     public static class RecipeEntityMapping
     {
         /// <summary>Creates a <see cref="global::Recipes.Recipe"/> from <paramref name="source"/>.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static global::Recipes.Recipe ToRecipe(this global::Recipes.RecipeEntity source)
         {
             return new global::Recipes.Recipe
@@ -21,6 +22,7 @@ namespace Recipes
         }
 
         /// <summary>Creates a <see cref="global::Recipes.RecipeEntity"/> from <paramref name="source"/>.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static global::Recipes.RecipeEntity ToRecipeEntity(this global::Recipes.Recipe source)
         {
             return new global::Recipes.RecipeEntity
@@ -30,6 +32,144 @@ namespace Recipes
                 Tags = global::Recipes.Converters.Join(source.Tags),
                 Steps = global::Recipes.Converters.Same(source.Steps),
             };
+        }
+
+        /// <summary>Creates a <see cref="global::Recipes.Recipe"/> from each item of <paramref name="source"/>, in order.</summary>
+        public static global::System.Collections.Generic.List<global::Recipes.Recipe> ToRecipeList(this global::System.Collections.Generic.IEnumerable<global::Recipes.RecipeEntity> source)
+        {
+            return MapCollection1(source);
+        }
+
+        /// <summary>Creates a <see cref="global::Recipes.RecipeEntity"/> from each item of <paramref name="source"/>, in order.</summary>
+        public static global::System.Collections.Generic.List<global::Recipes.RecipeEntity> ToRecipeEntityList(this global::System.Collections.Generic.IEnumerable<global::Recipes.Recipe> source)
+        {
+            return MapCollection2(source);
+        }
+
+        private static global::System.Collections.Generic.List<global::Recipes.Recipe> MapCollection1(global::System.Collections.Generic.IEnumerable<global::Recipes.RecipeEntity> source)
+        {
+            if (source is global::System.Collections.Generic.List<global::Recipes.RecipeEntity> list)
+            {
+                return MapCollection3(list);
+            }
+            if (source is global::Recipes.RecipeEntity[] array)
+            {
+                return MapCollection4(array);
+            }
+            if (global::System.Linq.Enumerable.TryGetNonEnumeratedCount(source, out var count))
+            {
+                var result = new global::System.Collections.Generic.List<global::Recipes.Recipe>(count);
+                global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+                var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+                var i = 0;
+                foreach (var item in source)
+                {
+                    target[i] = global::Recipes.RecipeEntityMapping.ToRecipe(item);
+                    i++;
+                }
+                return result;
+            }
+            else
+            {
+                var result = new global::System.Collections.Generic.List<global::Recipes.Recipe>();
+                foreach (var item in source)
+                {
+                    result.Add(global::Recipes.RecipeEntityMapping.ToRecipe(item));
+                }
+                return result;
+            }
+        }
+
+        private static global::System.Collections.Generic.List<global::Recipes.RecipeEntity> MapCollection2(global::System.Collections.Generic.IEnumerable<global::Recipes.Recipe> source)
+        {
+            if (source is global::System.Collections.Generic.List<global::Recipes.Recipe> list)
+            {
+                return MapCollection5(list);
+            }
+            if (source is global::Recipes.Recipe[] array)
+            {
+                return MapCollection6(array);
+            }
+            if (global::System.Linq.Enumerable.TryGetNonEnumeratedCount(source, out var count))
+            {
+                var result = new global::System.Collections.Generic.List<global::Recipes.RecipeEntity>(count);
+                global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+                var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+                var i = 0;
+                foreach (var item in source)
+                {
+                    target[i] = global::Recipes.RecipeEntityMapping.ToRecipeEntity(item);
+                    i++;
+                }
+                return result;
+            }
+            else
+            {
+                var result = new global::System.Collections.Generic.List<global::Recipes.RecipeEntity>();
+                foreach (var item in source)
+                {
+                    result.Add(global::Recipes.RecipeEntityMapping.ToRecipeEntity(item));
+                }
+                return result;
+            }
+        }
+
+        private static global::System.Collections.Generic.List<global::Recipes.Recipe> MapCollection3(global::System.Collections.Generic.List<global::Recipes.RecipeEntity> source)
+        {
+            var count = source.Count;
+            var result = new global::System.Collections.Generic.List<global::Recipes.Recipe>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            var items = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(source);
+            for (var i = 0; i < items.Length; i++)
+            {
+                var item = items[i];
+                target[i] = global::Recipes.RecipeEntityMapping.ToRecipe(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Recipes.Recipe> MapCollection4(global::Recipes.RecipeEntity[] source)
+        {
+            var count = source.Length;
+            var result = new global::System.Collections.Generic.List<global::Recipes.Recipe>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            for (var i = 0; i < source.Length; i++)
+            {
+                var item = source[i];
+                target[i] = global::Recipes.RecipeEntityMapping.ToRecipe(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Recipes.RecipeEntity> MapCollection5(global::System.Collections.Generic.List<global::Recipes.Recipe> source)
+        {
+            var count = source.Count;
+            var result = new global::System.Collections.Generic.List<global::Recipes.RecipeEntity>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            var items = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(source);
+            for (var i = 0; i < items.Length; i++)
+            {
+                var item = items[i];
+                target[i] = global::Recipes.RecipeEntityMapping.ToRecipeEntity(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Recipes.RecipeEntity> MapCollection6(global::Recipes.Recipe[] source)
+        {
+            var count = source.Length;
+            var result = new global::System.Collections.Generic.List<global::Recipes.RecipeEntity>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            for (var i = 0; i < source.Length; i++)
+            {
+                var item = source[i];
+                target[i] = global::Recipes.RecipeEntityMapping.ToRecipeEntity(item);
+            }
+            return result;
         }
     }
 }

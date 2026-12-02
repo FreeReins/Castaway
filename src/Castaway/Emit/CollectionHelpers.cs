@@ -41,6 +41,23 @@ internal sealed class CollectionHelpers
         return name;
     }
 
+    /// <summary>
+    /// Names every helper the ones asked for so far will call, so helpers asked for later are numbered after them.
+    /// </summary>
+    public void NameAll()
+    {
+        // Naming a fast path can add another helper, so the list may grow while it's read.
+        for (var i = 0; i < pending.Count; i++)
+        {
+            var (_, member, method) = pending[i];
+            if (HasFastPaths(member))
+            {
+                NameFor(AsList(member), method);
+                NameFor(AsArray(member), method);
+            }
+        }
+    }
+
     public void WriteAll(CodeWriter code)
     {
         // Writing a helper can add another (see WriteFastPaths), so the list may grow while it's read.
@@ -56,8 +73,7 @@ internal sealed class CollectionHelpers
     {
         var map = member.CheckItemNull ? $"item is null ? null : {method}(item)" : $"{method}(item)";
         code.Open($"private static {BuiltType(member)} {name}({member.SourceTypeName} source)");
-        if (member.SourceShape is CollectionShape.IEnumerable or CollectionShape.ICollection or CollectionShape.IList
-            or CollectionShape.IReadOnlyCollection or CollectionShape.IReadOnlyList)
+        if (HasFastPaths(member))
         {
             WriteFastPaths(code, member, method);
         }
@@ -91,18 +107,26 @@ internal sealed class CollectionHelpers
     /// </summary>
     private void WriteFastPaths(CodeWriter code, MemberMap member, string method)
     {
-        var item = member.SourceItemName!;
-        WriteFastPath(code, member, method, CollectionShape.List, TypeNames.List(item), "list");
-        WriteFastPath(code, member, method, CollectionShape.Array, item + "[]", "array");
+        WriteFastPath(code, AsList(member), method, "list");
+        WriteFastPath(code, AsArray(member), method, "array");
     }
 
-    private void WriteFastPath(CodeWriter code, MemberMap member, string method, CollectionShape shape, string type, string local)
+    private void WriteFastPath(CodeWriter code, MemberMap read, string method, string local)
     {
-        var helper = NameFor(member with { SourceShape = shape, SourceTypeName = type }, method);
-        code.Open($"if (source is {type} {local})");
-        code.Line($"return {helper}({local});");
+        code.Open($"if (source is {read.SourceTypeName} {local})");
+        code.Line($"return {NameFor(read, method)}({local});");
         code.Close();
     }
+
+    private static bool HasFastPaths(MemberMap member) =>
+        member.SourceShape is CollectionShape.IEnumerable or CollectionShape.ICollection or CollectionShape.IList
+            or CollectionShape.IReadOnlyCollection or CollectionShape.IReadOnlyList;
+
+    private static MemberMap AsList(MemberMap member) =>
+        member with { SourceShape = CollectionShape.List, SourceTypeName = TypeNames.List(member.SourceItemName!) };
+
+    private static MemberMap AsArray(MemberMap member) =>
+        member with { SourceShape = CollectionShape.Array, SourceTypeName = member.SourceItemName + "[]" };
 
     /// <summary>How to read the source's count, or null when it isn't known or isn't needed.</summary>
     private string? Count(MemberMap member)

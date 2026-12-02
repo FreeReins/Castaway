@@ -15,6 +15,12 @@ namespace Castaway.Emit;
 /// <param name="IsDuplicate">True when an earlier method has the same name and parameter, so this one is left out (CAST010).</param>
 internal sealed record PlannedMethod(PairModel Pair, string Name, string From, string To, EquatableArray<MemberMap> Members, bool IsDuplicate)
 {
+    /// <summary>
+    /// The method that maps a whole collection. It takes <c>IEnumerable&lt;From&gt;</c>, so it clashes with another
+    /// only when this method does, and <see cref="IsDuplicate"/> covers both.
+    /// </summary>
+    public string ListName => Name + "List";
+
     public static List<PlannedMethod> For(MappingModel model, GeneratorOptions options)
     {
         var signatures = new HashSet<(string Name, string Parameter)>();

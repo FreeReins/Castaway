@@ -7,6 +7,7 @@
 public static class DogMapping
 {
     /// <summary>Creates a <see cref="global::Pet.Card"/> from <paramref name="source"/>.</summary>
+    [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
     public static global::Pet.Card ToCard(this global::Dog source)
     {
         return new global::Pet.Card
@@ -16,5 +17,74 @@ public static class DogMapping
             Weight = source.Weight,
             Owner = source.Owner,
         };
+    }
+
+    /// <summary>Creates a <see cref="global::Pet.Card"/> from each item of <paramref name="source"/>, in order.</summary>
+    public static global::System.Collections.Generic.List<global::Pet.Card> ToCardList(this global::System.Collections.Generic.IEnumerable<global::Dog> source)
+    {
+        return MapCollection1(source);
+    }
+
+    private static global::System.Collections.Generic.List<global::Pet.Card> MapCollection1(global::System.Collections.Generic.IEnumerable<global::Dog> source)
+    {
+        if (source is global::System.Collections.Generic.List<global::Dog> list)
+        {
+            return MapCollection2(list);
+        }
+        if (source is global::Dog[] array)
+        {
+            return MapCollection3(array);
+        }
+        if (global::System.Linq.Enumerable.TryGetNonEnumeratedCount(source, out var count))
+        {
+            var result = new global::System.Collections.Generic.List<global::Pet.Card>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            var i = 0;
+            foreach (var item in source)
+            {
+                target[i] = global::DogMapping.ToCard(item);
+                i++;
+            }
+            return result;
+        }
+        else
+        {
+            var result = new global::System.Collections.Generic.List<global::Pet.Card>();
+            foreach (var item in source)
+            {
+                result.Add(global::DogMapping.ToCard(item));
+            }
+            return result;
+        }
+    }
+
+    private static global::System.Collections.Generic.List<global::Pet.Card> MapCollection2(global::System.Collections.Generic.List<global::Dog> source)
+    {
+        var count = source.Count;
+        var result = new global::System.Collections.Generic.List<global::Pet.Card>(count);
+        global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+        var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+        var items = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(source);
+        for (var i = 0; i < items.Length; i++)
+        {
+            var item = items[i];
+            target[i] = global::DogMapping.ToCard(item);
+        }
+        return result;
+    }
+
+    private static global::System.Collections.Generic.List<global::Pet.Card> MapCollection3(global::Dog[] source)
+    {
+        var count = source.Length;
+        var result = new global::System.Collections.Generic.List<global::Pet.Card>(count);
+        global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+        var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+        for (var i = 0; i < source.Length; i++)
+        {
+            var item = source[i];
+            target[i] = global::DogMapping.ToCard(item);
+        }
+        return result;
     }
 }
