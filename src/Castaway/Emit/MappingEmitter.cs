@@ -17,6 +17,7 @@ internal sealed class MappingEmitter
     private readonly MethodTable methods;
     private readonly GeneratorOptions options;
     private readonly CollectionHelpers helpers;
+    private readonly UpdateWriter updates;
 
     private MappingEmitter(EmitInput input)
     {
@@ -24,6 +25,7 @@ internal sealed class MappingEmitter
         methods = new MethodTable(input.Methods);
         options = input.Options;
         helpers = new CollectionHelpers(options);
+        updates = new UpdateWriter(methods, helpers);
     }
 
     /// <summary>
@@ -75,7 +77,14 @@ internal sealed class MappingEmitter
             WriteListMethod(planned);
         }
 
+        var projections = new ProjectionWriter(methods);
+        foreach (var planned in written)
+        {
+            projections.Write(code, planned);
+        }
+
         helpers.WriteAll(code);
+        updates.WriteAll(code);
         code.Close();
         if (model.Namespace is not null)
         {
@@ -112,20 +121,13 @@ internal sealed class MappingEmitter
 
     /// <summary>
     /// <c>ToB(this A source, B destination)</c>, which sets the properties of an existing <c>B</c>, such as an entity
-    /// that Entity Framework tracks. Properties set only through the constructor or <c>init</c> keep their values.
+    /// that Entity Framework tracks. Properties set only through the constructor or <c>init</c> keep their values, and
+    /// nested objects and collections of them are updated in place (<see cref="UpdateWriter"/>).
     /// </summary>
     private void WriteUpdateMethod(PlannedMethod planned)
     {
-        var assignments = new List<string>();
-        foreach (var member in planned.UpdateMembers)
-        {
-            if (Value(member) is { } value)
-            {
-                assignments.Add($"destination.{member.DestinationName} = {value};");
-            }
-        }
-
-        if (assignments.Count == 0)
+        var members = planned.UpdateMembers;
+        if (members.Count == 0)
         {
             return;
         }
@@ -133,9 +135,12 @@ internal sealed class MappingEmitter
         code.Line();
         code.Line($"/// <summary>Sets the properties of <paramref name=\"destination\"/> from <paramref name=\"source\"/>.</summary>");
         code.Open($"public static void {planned.Name}(this {planned.From} source, {planned.To} destination)");
-        foreach (var assignment in assignments)
+        foreach (var member in members)
         {
-            code.Line(assignment);
+            if (!updates.TryWrite(code, member) && Value(member) is { } value)
+            {
+                code.Line($"destination.{member.DestinationName} = {value};");
+            }
         }
 
         code.Close();

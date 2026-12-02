@@ -56,6 +56,38 @@ namespace Shop
             return MapCollection2(source);
         }
 
+        /// <summary>
+        /// Selects a <see cref="global::Shop.AddressDto"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Shop.AddressDto> ProjectToAddressDto(this global::System.Linq.IQueryable<global::Shop.Address> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection1);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Shop.Address, global::Shop.AddressDto>> Projection1 =
+            source => new global::Shop.AddressDto
+            {
+                City = source.City,
+                Zip = source.Zip,
+            };
+
+        /// <summary>
+        /// Selects a <see cref="global::Shop.Address"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Shop.Address> ProjectToAddress(this global::System.Linq.IQueryable<global::Shop.AddressDto> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection2);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Shop.AddressDto, global::Shop.Address>> Projection2 =
+            source => new global::Shop.Address
+            {
+                City = source.City,
+                Zip = source.Zip,
+            };
+
         private static global::System.Collections.Generic.List<global::Shop.AddressDto> MapCollection1(global::System.Collections.Generic.IEnumerable<global::Shop.Address> source)
         {
             if (source is global::System.Collections.Generic.List<global::Shop.Address> list)
@@ -212,7 +244,14 @@ namespace Shop
         {
             destination.Id = source.Id;
             destination.Name = source.Name;
-            destination.Address = global::Shop.AddressMapping.ToAddressDto(source.Address);
+            if (destination.Address is null)
+            {
+                destination.Address = global::Shop.AddressMapping.ToAddressDto(source.Address);
+            }
+            else
+            {
+                global::Shop.AddressMapping.ToAddressDto(source.Address, destination.Address);
+            }
         }
 
         /// <summary>Creates a <see cref="global::Shop.Customer"/> from <paramref name="source"/>.</summary>
@@ -232,7 +271,14 @@ namespace Shop
         {
             destination.Id = source.Id;
             destination.Name = source.Name;
-            destination.Address = global::Shop.AddressMapping.ToAddress(source.Address);
+            if (destination.Address is null)
+            {
+                destination.Address = global::Shop.AddressMapping.ToAddress(source.Address);
+            }
+            else
+            {
+                global::Shop.AddressMapping.ToAddress(source.Address, destination.Address);
+            }
         }
 
         /// <summary>Creates a <see cref="global::Shop.CustomerDto"/> from each item of <paramref name="source"/>, in order.</summary>
@@ -246,6 +292,48 @@ namespace Shop
         {
             return MapCollection2(source);
         }
+
+        /// <summary>
+        /// Selects a <see cref="global::Shop.CustomerDto"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Shop.CustomerDto> ProjectToCustomerDto(this global::System.Linq.IQueryable<global::Shop.Customer> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection1);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Shop.Customer, global::Shop.CustomerDto>> Projection1 =
+            source => new global::Shop.CustomerDto
+            {
+                Id = source.Id,
+                Name = source.Name,
+                Address = new global::Shop.AddressDto
+                {
+                    City = source.Address.City,
+                    Zip = source.Address.Zip,
+                },
+            };
+
+        /// <summary>
+        /// Selects a <see cref="global::Shop.Customer"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Shop.Customer> ProjectToCustomer(this global::System.Linq.IQueryable<global::Shop.CustomerDto> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection2);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Shop.CustomerDto, global::Shop.Customer>> Projection2 =
+            source => new global::Shop.Customer
+            {
+                Id = source.Id,
+                Name = source.Name,
+                Address = new global::Shop.Address
+                {
+                    City = source.Address.City,
+                    Zip = source.Address.Zip,
+                },
+            };
 
         private static global::System.Collections.Generic.List<global::Shop.CustomerDto> MapCollection1(global::System.Collections.Generic.IEnumerable<global::Shop.Customer> source)
         {
@@ -410,6 +498,22 @@ namespace Shop
             return MapCollection1(source);
         }
 
+        /// <summary>
+        /// Selects a <see cref="global::Shop.InvoiceDto"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Shop.InvoiceDto> ProjectToInvoiceDto(this global::System.Linq.IQueryable<global::Shop.Invoice> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection1);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Shop.Invoice, global::Shop.InvoiceDto>> Projection1 =
+            source => new global::Shop.InvoiceDto
+            {
+                Number = source.Number,
+                CustomerName = source.Customer.Name,
+            };
+
         private static global::System.Collections.Generic.List<global::Shop.InvoiceDto> MapCollection1(global::System.Collections.Generic.IEnumerable<global::Shop.Invoice> source)
         {
             if (source is global::System.Collections.Generic.List<global::Shop.Invoice> list)
@@ -507,7 +611,18 @@ namespace Shop
         public static void ToOrderDto(this global::Shop.Order source, global::Shop.OrderDto destination)
         {
             destination.Id = source.Id;
-            destination.Referrer = source.Referrer is null ? null : global::Shop.CustomerMapping.ToCustomerDto(source.Referrer);
+            if (source.Referrer is null)
+            {
+                destination.Referrer = null;
+            }
+            else if (destination.Referrer is null)
+            {
+                destination.Referrer = global::Shop.CustomerMapping.ToCustomerDto(source.Referrer);
+            }
+            else
+            {
+                global::Shop.CustomerMapping.ToCustomerDto(source.Referrer, destination.Referrer);
+            }
             destination.CustomerName = source.Customer.Name;
             destination.CustomerAddressCity = source.Customer.Address.City;
             destination.CustomerAddressZip = global::Shop.Codes.Zip(source.Customer.Address.Zip);
@@ -537,6 +652,56 @@ namespace Shop
         {
             return MapCollection2(source);
         }
+
+        /// <summary>
+        /// Selects a <see cref="global::Shop.OrderDto"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Shop.OrderDto> ProjectToOrderDto(this global::System.Linq.IQueryable<global::Shop.Order> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection1);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Shop.Order, global::Shop.OrderDto>> Projection1 =
+            source => new global::Shop.OrderDto
+            {
+                Id = source.Id,
+                Referrer = source.Referrer == null ? null : new global::Shop.CustomerDto
+                {
+                    Id = source.Referrer.Id,
+                    Name = source.Referrer.Name,
+                    Address = new global::Shop.AddressDto
+                    {
+                        City = source.Referrer.Address.City,
+                        Zip = source.Referrer.Address.Zip,
+                    },
+                },
+                CustomerName = source.Customer.Name,
+                CustomerAddressCity = source.Customer.Address.City,
+                CustomerAddressZip = global::Shop.Codes.Zip(source.Customer.Address.Zip),
+                ReferrerName = source.Referrer == null ? null : source.Referrer.Name,
+                ReferrerId = source.Referrer == null ? default(int?) : source.Referrer.Id,
+                ReferrerAddress = source.Referrer == null ? null : new global::Shop.AddressDto
+                {
+                    City = source.Referrer.Address.City,
+                    Zip = source.Referrer.Address.Zip,
+                },
+            };
+
+        /// <summary>
+        /// Selects a <see cref="global::Shop.OrderSummary"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Shop.OrderSummary> ProjectToOrderSummary(this global::System.Linq.IQueryable<global::Shop.Order> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection2);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Shop.Order, global::Shop.OrderSummary>> Projection2 =
+            source => new global::Shop.OrderSummary(
+                source.Id,
+                source.Customer.Name,
+                source.Referrer == null ? default(int?) : source.Referrer.Address.Zip);
 
         private static global::System.Collections.Generic.List<global::Shop.OrderDto> MapCollection1(global::System.Collections.Generic.IEnumerable<global::Shop.Order> source)
         {
@@ -691,7 +856,14 @@ namespace Shop
         /// <summary>Sets the properties of <paramref name="destination"/> from <paramref name="source"/>.</summary>
         public static void ToShipmentDto(this global::Shop.Shipment source, global::Shop.ShipmentDto destination)
         {
-            destination.Customer = global::Shop.CustomerMapping.ToCustomerDto(source.Customer);
+            if (destination.Customer is null)
+            {
+                destination.Customer = global::Shop.CustomerMapping.ToCustomerDto(source.Customer);
+            }
+            else
+            {
+                global::Shop.CustomerMapping.ToCustomerDto(source.Customer, destination.Customer);
+            }
             destination.CustomerName = source.Customer.Name;
         }
 
@@ -708,7 +880,14 @@ namespace Shop
         /// <summary>Sets the properties of <paramref name="destination"/> from <paramref name="source"/>.</summary>
         public static void ToShipment(this global::Shop.ShipmentDto source, global::Shop.Shipment destination)
         {
-            destination.Customer = global::Shop.CustomerMapping.ToCustomer(source.Customer);
+            if (destination.Customer is null)
+            {
+                destination.Customer = global::Shop.CustomerMapping.ToCustomer(source.Customer);
+            }
+            else
+            {
+                global::Shop.CustomerMapping.ToCustomer(source.Customer, destination.Customer);
+            }
         }
 
         /// <summary>Creates a <see cref="global::Shop.ShipmentDto"/> from each item of <paramref name="source"/>, in order.</summary>
@@ -722,6 +901,55 @@ namespace Shop
         {
             return MapCollection2(source);
         }
+
+        /// <summary>
+        /// Selects a <see cref="global::Shop.ShipmentDto"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Shop.ShipmentDto> ProjectToShipmentDto(this global::System.Linq.IQueryable<global::Shop.Shipment> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection1);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Shop.Shipment, global::Shop.ShipmentDto>> Projection1 =
+            source => new global::Shop.ShipmentDto
+            {
+                Customer = new global::Shop.CustomerDto
+                {
+                    Id = source.Customer.Id,
+                    Name = source.Customer.Name,
+                    Address = new global::Shop.AddressDto
+                    {
+                        City = source.Customer.Address.City,
+                        Zip = source.Customer.Address.Zip,
+                    },
+                },
+                CustomerName = source.Customer.Name,
+            };
+
+        /// <summary>
+        /// Selects a <see cref="global::Shop.Shipment"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Shop.Shipment> ProjectToShipment(this global::System.Linq.IQueryable<global::Shop.ShipmentDto> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection2);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Shop.ShipmentDto, global::Shop.Shipment>> Projection2 =
+            source => new global::Shop.Shipment
+            {
+                Customer = new global::Shop.Customer
+                {
+                    Id = source.Customer.Id,
+                    Name = source.Customer.Name,
+                    Address = new global::Shop.Address
+                    {
+                        City = source.Customer.Address.City,
+                        Zip = source.Customer.Address.Zip,
+                    },
+                },
+            };
 
         private static global::System.Collections.Generic.List<global::Shop.ShipmentDto> MapCollection1(global::System.Collections.Generic.IEnumerable<global::Shop.Shipment> source)
         {

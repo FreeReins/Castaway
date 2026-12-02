@@ -34,6 +34,24 @@ public static class DogMapping
         return MapCollection1(source);
     }
 
+    /// <summary>
+    /// Selects a <see cref="global::Pet.Card"/> from each item of <paramref name="source"/> within the query, so a database reads
+    /// only the columns it needs.
+    /// </summary>
+    public static global::System.Linq.IQueryable<global::Pet.Card> ProjectToCard(this global::System.Linq.IQueryable<global::Dog> source)
+    {
+        return global::System.Linq.Queryable.Select(source, Projection1);
+    }
+
+    private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Dog, global::Pet.Card>> Projection1 =
+        source => new global::Pet.Card
+        {
+            Name = source.Name,
+            Age = source.Age,
+            Weight = source.Weight,
+            Owner = source.Owner,
+        };
+
     private static global::System.Collections.Generic.List<global::Pet.Card> MapCollection1(global::System.Collections.Generic.IEnumerable<global::Dog> source)
     {
         if (source is global::System.Collections.Generic.List<global::Dog> list)

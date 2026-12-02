@@ -47,8 +47,30 @@ namespace Old
         {
             destination.Name = source.Name;
             destination.Tags = source.Tags is null ? null : new global::System.Collections.Generic.List<string>(source.Tags);
-            destination.Parts = source.Parts is null ? null : MapCollection2(source.Parts);
-            destination.Main = source.Main is null ? null : global::Old.PartMapping.ToPart(source.Main);
+            if (source.Parts is null)
+            {
+                destination.Parts = null;
+            }
+            else if (destination.Parts is null)
+            {
+                destination.Parts = MapCollection2(source.Parts);
+            }
+            else
+            {
+                UpdateCollection1(source.Parts, destination.Parts);
+            }
+            if (source.Main is null)
+            {
+                destination.Main = null;
+            }
+            else if (destination.Main is null)
+            {
+                destination.Main = global::Old.PartMapping.ToPart(source.Main);
+            }
+            else
+            {
+                global::Old.PartMapping.ToPart(source.Main, destination.Main);
+            }
         }
 
         /// <summary>Creates a <see cref="global::Old.ItemDto"/> from each item of <paramref name="source"/>, in order.</summary>
@@ -62,6 +84,50 @@ namespace Old
         {
             return MapCollection4(source);
         }
+
+        /// <summary>
+        /// Selects a <see cref="global::Old.ItemDto"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Old.ItemDto> ProjectToItemDto(this global::System.Linq.IQueryable<global::Old.Item> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection1);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Old.Item, global::Old.ItemDto>> Projection1 =
+            source => new global::Old.ItemDto
+            {
+                Name = source.Name,
+                Tags = source.Tags == null ? null : global::System.Linq.Enumerable.ToArray<string>(source.Tags),
+                Parts = source.Parts == null ? null : global::System.Linq.Enumerable.ToList<global::Old.PartDto>(global::System.Linq.Enumerable.Select<global::Old.Part, global::Old.PartDto>(source.Parts, item1 => item1 == null ? null : new global::Old.PartDto(
+                    item1.Size))),
+                Main = source.Main == null ? null : new global::Old.PartDto(
+                    source.Main.Size),
+            };
+
+        /// <summary>
+        /// Selects a <see cref="global::Old.Item"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Old.Item> ProjectToItem(this global::System.Linq.IQueryable<global::Old.ItemDto> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection2);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Old.ItemDto, global::Old.Item>> Projection2 =
+            source => new global::Old.Item
+            {
+                Name = source.Name,
+                Tags = source.Tags == null ? null : global::System.Linq.Enumerable.ToList<string>(source.Tags),
+                Parts = source.Parts == null ? null : global::System.Linq.Enumerable.ToList<global::Old.Part>(global::System.Linq.Enumerable.Select<global::Old.PartDto, global::Old.Part>(source.Parts, item1 => item1 == null ? null : new global::Old.Part
+                {
+                    Size = item1.Size,
+                })),
+                Main = source.Main == null ? null : new global::Old.Part
+                {
+                    Size = source.Main.Size,
+                },
+            };
 
         private static global::System.Collections.Generic.List<global::Old.PartDto> MapCollection1(global::System.Collections.Generic.List<global::Old.Part> source)
         {
@@ -218,6 +284,37 @@ namespace Old
             }
             return result;
         }
+
+        private static void UpdateCollection1(global::System.Collections.Generic.List<global::Old.PartDto> source, global::System.Collections.Generic.IList<global::Old.Part> destination)
+        {
+            var i = 0;
+            foreach (var item in source)
+            {
+                if (i < destination.Count)
+                {
+                    var existing = destination[i];
+                    if (item is null || existing is null)
+                    {
+                        destination[i] = item is null ? null : global::Old.PartMapping.ToPart(item);
+                    }
+                    else
+                    {
+                        global::Old.PartMapping.ToPart(item, existing);
+                    }
+                }
+                else
+                {
+                    destination.Add(item is null ? null : global::Old.PartMapping.ToPart(item));
+                }
+
+                i++;
+            }
+
+            while (destination.Count > i)
+            {
+                destination.RemoveAt(destination.Count - 1);
+            }
+        }
     }
 }
 
@@ -266,6 +363,34 @@ namespace Old
         {
             return MapCollection2(source);
         }
+
+        /// <summary>
+        /// Selects a <see cref="global::Old.PartDto"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Old.PartDto> ProjectToPartDto(this global::System.Linq.IQueryable<global::Old.Part> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection1);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Old.Part, global::Old.PartDto>> Projection1 =
+            source => new global::Old.PartDto(
+                source.Size);
+
+        /// <summary>
+        /// Selects a <see cref="global::Old.Part"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Old.Part> ProjectToPart(this global::System.Linq.IQueryable<global::Old.PartDto> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection2);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Old.PartDto, global::Old.Part>> Projection2 =
+            source => new global::Old.Part
+            {
+                Size = source.Size,
+            };
 
         private static global::System.Collections.Generic.List<global::Old.PartDto> MapCollection1(global::System.Collections.Generic.IEnumerable<global::Old.Part> source)
         {

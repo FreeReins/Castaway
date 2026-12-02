@@ -52,6 +52,36 @@ namespace Orders
             return MapCollection2(source);
         }
 
+        /// <summary>
+        /// Selects a <see cref="global::Orders.Customer"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Orders.Customer> ProjectToCustomer(this global::System.Linq.IQueryable<global::Orders.CustomerEntity> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection1);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Orders.CustomerEntity, global::Orders.Customer>> Projection1 =
+            source => new global::Orders.Customer
+            {
+                Name = source.Name,
+            };
+
+        /// <summary>
+        /// Selects a <see cref="global::Orders.CustomerEntity"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Orders.CustomerEntity> ProjectToCustomerEntity(this global::System.Linq.IQueryable<global::Orders.Customer> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection2);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Orders.Customer, global::Orders.CustomerEntity>> Projection2 =
+            source => new global::Orders.CustomerEntity
+            {
+                Name = source.Name,
+            };
+
         private static global::System.Collections.Generic.List<global::Orders.Customer> MapCollection1(global::System.Collections.Generic.IEnumerable<global::Orders.CustomerEntity> source)
         {
             if (source is global::System.Collections.Generic.List<global::Orders.CustomerEntity> list)
@@ -235,6 +265,36 @@ namespace Orders
             return MapCollection2(source);
         }
 
+        /// <summary>
+        /// Selects a <see cref="global::Orders.LineEntity"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Orders.LineEntity> ProjectToEntity(this global::System.Linq.IQueryable<global::Orders.Line> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection1);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Orders.Line, global::Orders.LineEntity>> Projection1 =
+            source => new global::Orders.LineEntity
+            {
+                Quantity = source.Quantity,
+            };
+
+        /// <summary>
+        /// Selects a <see cref="global::Orders.Line"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Orders.Line> ProjectToLine(this global::System.Linq.IQueryable<global::Orders.LineEntity> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection2);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Orders.LineEntity, global::Orders.Line>> Projection2 =
+            source => new global::Orders.Line
+            {
+                Quantity = source.Quantity,
+            };
+
         private static global::System.Collections.Generic.List<global::Orders.LineEntity> MapCollection1(global::System.Collections.Generic.IEnumerable<global::Orders.Line> source)
         {
             if (source is global::System.Collections.Generic.List<global::Orders.Line> list)
@@ -397,15 +457,58 @@ namespace Orders
         public static void ToOrder(this global::Orders.OrderEntity source, global::Orders.Order destination)
         {
             destination.Id = source.Id;
-            destination.Customer = global::Orders.CustomerEntityMapping.ToCustomer(source.Customer);
-            destination.Backup = source.Backup is null ? null : global::Orders.CustomerEntityMapping.ToCustomer(source.Backup);
+            if (destination.Customer is null)
+            {
+                destination.Customer = global::Orders.CustomerEntityMapping.ToCustomer(source.Customer);
+            }
+            else
+            {
+                global::Orders.CustomerEntityMapping.ToCustomer(source.Customer, destination.Customer);
+            }
+            if (source.Backup is null)
+            {
+                destination.Backup = null;
+            }
+            else if (destination.Backup is null)
+            {
+                destination.Backup = global::Orders.CustomerEntityMapping.ToCustomer(source.Backup);
+            }
+            else
+            {
+                global::Orders.CustomerEntityMapping.ToCustomer(source.Backup, destination.Backup);
+            }
             destination.Lines = MapCollection1(source.Lines);
-            destination.Extra = MapCollection2(source.Extra);
+            if (destination.Extra is null)
+            {
+                destination.Extra = MapCollection2(source.Extra);
+            }
+            else
+            {
+                UpdateCollection1(source.Extra, destination.Extra);
+            }
             destination.Indexed = MapCollection3(source.Indexed);
             destination.Lazy = MapCollection4(source.Lazy);
             destination.Counted = MapCollection5(source.Counted);
-            destination.Optional = source.Optional is null ? null : MapCollection6(source.Optional);
-            destination.Holes = MapCollection7(source.Holes);
+            if (source.Optional is null)
+            {
+                destination.Optional = null;
+            }
+            else if (destination.Optional is null)
+            {
+                destination.Optional = MapCollection6(source.Optional);
+            }
+            else
+            {
+                UpdateCollection2(source.Optional, destination.Optional);
+            }
+            if (destination.Holes is null)
+            {
+                destination.Holes = MapCollection7(source.Holes);
+            }
+            else
+            {
+                UpdateCollection3(source.Holes, destination.Holes);
+            }
         }
 
         /// <summary>Creates a <see cref="global::Orders.OrderEntity"/> from <paramref name="source"/>.</summary>
@@ -431,15 +534,58 @@ namespace Orders
         public static void ToOrderEntity(this global::Orders.Order source, global::Orders.OrderEntity destination)
         {
             destination.Id = source.Id;
-            destination.Customer = global::Orders.CustomerEntityMapping.ToCustomerEntity(source.Customer);
-            destination.Backup = source.Backup is null ? null : global::Orders.CustomerEntityMapping.ToCustomerEntity(source.Backup);
-            destination.Lines = MapCollection8(source.Lines);
+            if (destination.Customer is null)
+            {
+                destination.Customer = global::Orders.CustomerEntityMapping.ToCustomerEntity(source.Customer);
+            }
+            else
+            {
+                global::Orders.CustomerEntityMapping.ToCustomerEntity(source.Customer, destination.Customer);
+            }
+            if (source.Backup is null)
+            {
+                destination.Backup = null;
+            }
+            else if (destination.Backup is null)
+            {
+                destination.Backup = global::Orders.CustomerEntityMapping.ToCustomerEntity(source.Backup);
+            }
+            else
+            {
+                global::Orders.CustomerEntityMapping.ToCustomerEntity(source.Backup, destination.Backup);
+            }
+            if (destination.Lines is null)
+            {
+                destination.Lines = MapCollection8(source.Lines);
+            }
+            else
+            {
+                UpdateCollection4(source.Lines, destination.Lines);
+            }
             destination.Extra = MapCollection9(source.Extra);
             destination.Indexed = MapCollection10(source.Indexed);
             destination.Lazy = MapCollection10(source.Lazy);
             destination.Counted = MapCollection11(source.Counted);
-            destination.Optional = source.Optional is null ? null : MapCollection12(source.Optional);
-            destination.Holes = MapCollection13(source.Holes);
+            if (source.Optional is null)
+            {
+                destination.Optional = null;
+            }
+            else if (destination.Optional is null)
+            {
+                destination.Optional = MapCollection12(source.Optional);
+            }
+            else
+            {
+                UpdateCollection5(source.Optional, destination.Optional);
+            }
+            if (destination.Holes is null)
+            {
+                destination.Holes = MapCollection13(source.Holes);
+            }
+            else
+            {
+                UpdateCollection6(source.Holes, destination.Holes);
+            }
         }
 
         /// <summary>Creates a <see cref="global::Orders.Order"/> from each item of <paramref name="source"/>, in order.</summary>
@@ -453,6 +599,108 @@ namespace Orders
         {
             return MapCollection19(source);
         }
+
+        /// <summary>
+        /// Selects a <see cref="global::Orders.Order"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Orders.Order> ProjectToOrder(this global::System.Linq.IQueryable<global::Orders.OrderEntity> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection1);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Orders.OrderEntity, global::Orders.Order>> Projection1 =
+            source => new global::Orders.Order
+            {
+                Id = source.Id,
+                Customer = new global::Orders.Customer
+                {
+                    Name = source.Customer.Name,
+                },
+                Backup = source.Backup == null ? null : new global::Orders.Customer
+                {
+                    Name = source.Backup.Name,
+                },
+                Lines = global::System.Linq.Enumerable.ToArray<global::Orders.Line>(global::System.Linq.Enumerable.Select<global::Orders.LineEntity, global::Orders.Line>(source.Lines, item1 => new global::Orders.Line
+                {
+                    Quantity = item1.Quantity,
+                })),
+                Extra = global::System.Linq.Enumerable.ToList<global::Orders.Line>(global::System.Linq.Enumerable.Select<global::Orders.LineEntity, global::Orders.Line>(source.Extra, item1 => new global::Orders.Line
+                {
+                    Quantity = item1.Quantity,
+                })),
+                Indexed = global::System.Linq.Enumerable.ToArray<global::Orders.Line>(global::System.Linq.Enumerable.Select<global::Orders.LineEntity, global::Orders.Line>(source.Indexed, item1 => new global::Orders.Line
+                {
+                    Quantity = item1.Quantity,
+                })),
+                Lazy = global::System.Linq.Enumerable.ToArray<global::Orders.Line>(global::System.Linq.Enumerable.Select<global::Orders.LineEntity, global::Orders.Line>(source.Lazy, item1 => new global::Orders.Line
+                {
+                    Quantity = item1.Quantity,
+                })),
+                Counted = new global::System.Collections.Generic.HashSet<global::Orders.Line>(global::System.Linq.Enumerable.Select<global::Orders.LineEntity, global::Orders.Line>(source.Counted, item1 => new global::Orders.Line
+                {
+                    Quantity = item1.Quantity,
+                })),
+                Optional = source.Optional == null ? null : global::System.Linq.Enumerable.ToList<global::Orders.Line>(global::System.Linq.Enumerable.Select<global::Orders.LineEntity, global::Orders.Line>(source.Optional, item1 => new global::Orders.Line
+                {
+                    Quantity = item1.Quantity,
+                })),
+                Holes = global::System.Linq.Enumerable.ToList<global::Orders.Line?>(global::System.Linq.Enumerable.Select<global::Orders.LineEntity?, global::Orders.Line?>(source.Holes, item1 => item1 == null ? null : new global::Orders.Line
+                {
+                    Quantity = item1.Quantity,
+                })),
+            };
+
+        /// <summary>
+        /// Selects a <see cref="global::Orders.OrderEntity"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Orders.OrderEntity> ProjectToOrderEntity(this global::System.Linq.IQueryable<global::Orders.Order> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection2);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Orders.Order, global::Orders.OrderEntity>> Projection2 =
+            source => new global::Orders.OrderEntity
+            {
+                Id = source.Id,
+                Customer = new global::Orders.CustomerEntity
+                {
+                    Name = source.Customer.Name,
+                },
+                Backup = source.Backup == null ? null : new global::Orders.CustomerEntity
+                {
+                    Name = source.Backup.Name,
+                },
+                Lines = global::System.Linq.Enumerable.ToList<global::Orders.LineEntity>(global::System.Linq.Enumerable.Select<global::Orders.Line, global::Orders.LineEntity>(source.Lines, item1 => new global::Orders.LineEntity
+                {
+                    Quantity = item1.Quantity,
+                })),
+                Extra = global::System.Linq.Enumerable.ToArray<global::Orders.LineEntity>(global::System.Linq.Enumerable.Select<global::Orders.Line, global::Orders.LineEntity>(source.Extra, item1 => new global::Orders.LineEntity
+                {
+                    Quantity = item1.Quantity,
+                })),
+                Indexed = global::System.Linq.Enumerable.ToArray<global::Orders.LineEntity>(global::System.Linq.Enumerable.Select<global::Orders.Line, global::Orders.LineEntity>(source.Indexed, item1 => new global::Orders.LineEntity
+                {
+                    Quantity = item1.Quantity,
+                })),
+                Lazy = global::System.Linq.Enumerable.ToArray<global::Orders.LineEntity>(global::System.Linq.Enumerable.Select<global::Orders.Line, global::Orders.LineEntity>(source.Lazy, item1 => new global::Orders.LineEntity
+                {
+                    Quantity = item1.Quantity,
+                })),
+                Counted = global::System.Linq.Enumerable.ToList<global::Orders.LineEntity>(global::System.Linq.Enumerable.Select<global::Orders.Line, global::Orders.LineEntity>(source.Counted, item1 => new global::Orders.LineEntity
+                {
+                    Quantity = item1.Quantity,
+                })),
+                Optional = source.Optional == null ? null : global::System.Linq.Enumerable.ToList<global::Orders.LineEntity>(global::System.Linq.Enumerable.Select<global::Orders.Line, global::Orders.LineEntity>(source.Optional, item1 => new global::Orders.LineEntity
+                {
+                    Quantity = item1.Quantity,
+                })),
+                Holes = global::System.Linq.Enumerable.ToList<global::Orders.LineEntity?>(global::System.Linq.Enumerable.Select<global::Orders.Line?, global::Orders.LineEntity?>(source.Holes, item1 => item1 == null ? null : new global::Orders.LineEntity
+                {
+                    Quantity = item1.Quantity,
+                })),
+            };
 
         private static global::Orders.Line[] MapCollection1(global::System.Collections.Generic.List<global::Orders.LineEntity> source)
         {
@@ -873,6 +1121,192 @@ namespace Orders
                 target[i] = global::Orders.OrderEntityMapping.ToOrderEntity(item);
             }
             return result;
+        }
+
+        private static void UpdateCollection1(global::Orders.LineEntity[] source, global::System.Collections.Generic.IList<global::Orders.Line> destination)
+        {
+            var i = 0;
+            foreach (var item in source)
+            {
+                if (i < destination.Count)
+                {
+                    var existing = destination[i];
+                    if (existing is null)
+                    {
+                        destination[i] = global::Orders.LineMapping.ToLine(item);
+                    }
+                    else
+                    {
+                        global::Orders.LineMapping.ToLine(item, existing);
+                    }
+                }
+                else
+                {
+                    destination.Add(global::Orders.LineMapping.ToLine(item));
+                }
+
+                i++;
+            }
+
+            while (destination.Count > i)
+            {
+                destination.RemoveAt(destination.Count - 1);
+            }
+        }
+
+        private static void UpdateCollection2(global::System.Collections.Generic.List<global::Orders.LineEntity> source, global::System.Collections.Generic.IList<global::Orders.Line> destination)
+        {
+            var i = 0;
+            foreach (var item in source)
+            {
+                if (i < destination.Count)
+                {
+                    var existing = destination[i];
+                    if (existing is null)
+                    {
+                        destination[i] = global::Orders.LineMapping.ToLine(item);
+                    }
+                    else
+                    {
+                        global::Orders.LineMapping.ToLine(item, existing);
+                    }
+                }
+                else
+                {
+                    destination.Add(global::Orders.LineMapping.ToLine(item));
+                }
+
+                i++;
+            }
+
+            while (destination.Count > i)
+            {
+                destination.RemoveAt(destination.Count - 1);
+            }
+        }
+
+        private static void UpdateCollection3(global::System.Collections.Generic.List<global::Orders.LineEntity?> source, global::System.Collections.Generic.IList<global::Orders.Line?> destination)
+        {
+            var i = 0;
+            foreach (var item in source)
+            {
+                if (i < destination.Count)
+                {
+                    var existing = destination[i];
+                    if (item is null || existing is null)
+                    {
+                        destination[i] = item is null ? null : global::Orders.LineMapping.ToLine(item);
+                    }
+                    else
+                    {
+                        global::Orders.LineMapping.ToLine(item, existing);
+                    }
+                }
+                else
+                {
+                    destination.Add(item is null ? null : global::Orders.LineMapping.ToLine(item));
+                }
+
+                i++;
+            }
+
+            while (destination.Count > i)
+            {
+                destination.RemoveAt(destination.Count - 1);
+            }
+        }
+
+        private static void UpdateCollection4(global::System.Collections.Generic.IReadOnlyList<global::Orders.Line> source, global::System.Collections.Generic.IList<global::Orders.LineEntity> destination)
+        {
+            var i = 0;
+            foreach (var item in source)
+            {
+                if (i < destination.Count)
+                {
+                    var existing = destination[i];
+                    if (existing is null)
+                    {
+                        destination[i] = global::Orders.LineMapping.ToEntity(item);
+                    }
+                    else
+                    {
+                        global::Orders.LineMapping.ToEntity(item, existing);
+                    }
+                }
+                else
+                {
+                    destination.Add(global::Orders.LineMapping.ToEntity(item));
+                }
+
+                i++;
+            }
+
+            while (destination.Count > i)
+            {
+                destination.RemoveAt(destination.Count - 1);
+            }
+        }
+
+        private static void UpdateCollection5(global::System.Collections.Generic.List<global::Orders.Line> source, global::System.Collections.Generic.IList<global::Orders.LineEntity> destination)
+        {
+            var i = 0;
+            foreach (var item in source)
+            {
+                if (i < destination.Count)
+                {
+                    var existing = destination[i];
+                    if (existing is null)
+                    {
+                        destination[i] = global::Orders.LineMapping.ToEntity(item);
+                    }
+                    else
+                    {
+                        global::Orders.LineMapping.ToEntity(item, existing);
+                    }
+                }
+                else
+                {
+                    destination.Add(global::Orders.LineMapping.ToEntity(item));
+                }
+
+                i++;
+            }
+
+            while (destination.Count > i)
+            {
+                destination.RemoveAt(destination.Count - 1);
+            }
+        }
+
+        private static void UpdateCollection6(global::System.Collections.Generic.List<global::Orders.Line?> source, global::System.Collections.Generic.IList<global::Orders.LineEntity?> destination)
+        {
+            var i = 0;
+            foreach (var item in source)
+            {
+                if (i < destination.Count)
+                {
+                    var existing = destination[i];
+                    if (item is null || existing is null)
+                    {
+                        destination[i] = item is null ? null : global::Orders.LineMapping.ToEntity(item);
+                    }
+                    else
+                    {
+                        global::Orders.LineMapping.ToEntity(item, existing);
+                    }
+                }
+                else
+                {
+                    destination.Add(item is null ? null : global::Orders.LineMapping.ToEntity(item));
+                }
+
+                i++;
+            }
+
+            while (destination.Count > i)
+            {
+                destination.RemoveAt(destination.Count - 1);
+            }
         }
     }
 }

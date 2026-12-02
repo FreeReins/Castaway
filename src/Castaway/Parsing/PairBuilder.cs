@@ -47,6 +47,8 @@ internal static class PairBuilder
             FromMethod: AttributeReader.Named(attribute, "FromMethod") as string,
             ToMembers: new EquatableArray<MemberMap>([.. toMembers]),
             FromMembers: new EquatableArray<MemberMap>([.. fromMembers]),
+            ToKey: emitTo ? KeyFinder.Find(target, toMembers, compilation) : null,
+            FromKey: emitFrom ? KeyFinder.Find(source, fromMembers, compilation) : null,
             Location: location);
     }
 
