@@ -12,9 +12,14 @@ internal sealed class CollectionHelpers
 {
     private readonly Dictionary<string, string> names = new();
     private readonly List<(string Name, MemberMap Member, string Method)> pending = new();
+    private readonly GeneratorOptions options;
     private readonly bool useMarshal;
 
-    public CollectionHelpers(bool useMarshal) => this.useMarshal = useMarshal;
+    public CollectionHelpers(GeneratorOptions options)
+    {
+        this.options = options;
+        useMarshal = options.UseCollectionsMarshal;
+    }
 
     /// <summary>The type a destination collection is built as: an array, a list or a set.</summary>
     public static string BuiltType(MemberMap member) =>
@@ -38,8 +43,10 @@ internal sealed class CollectionHelpers
 
     public void WriteAll(CodeWriter code)
     {
-        foreach (var (name, member, method) in pending)
+        // Writing a helper can add another (see WriteFastPaths), so the list may grow while it's read.
+        for (var i = 0; i < pending.Count; i++)
         {
+            var (name, member, method) = pending[i];
             code.Line();
             Write(code, name, member, method);
         }
@@ -47,27 +54,89 @@ internal sealed class CollectionHelpers
 
     private void Write(CodeWriter code, string name, MemberMap member, string method)
     {
-        var shape = member.SourceShape;
-        var buildsSet = TypeFacts.BuildsSet(member.DestinationShape);
+        var map = member.CheckItemNull ? $"item is null ? null : {method}(item)" : $"{method}(item)";
+        code.Open($"private static {BuiltType(member)} {name}({member.SourceTypeName} source)");
+        if (member.SourceShape is CollectionShape.IEnumerable or CollectionShape.ICollection or CollectionShape.IList
+            or CollectionShape.IReadOnlyCollection or CollectionShape.IReadOnlyList)
+        {
+            WriteFastPaths(code, member, method);
+        }
 
-        // HashSet<T>(int capacity) isn't in netstandard2.0, so a set never needs the count.
-        var count = buildsSet ? null : shape switch
+        if (Count(member) is { } count)
+        {
+            code.Line($"var count = {count};");
+            WriteBody(code, member, map, counted: true);
+        }
+        else if (options.UseNonEnumeratedCount && member.SourceShape is CollectionShape.IEnumerable or CollectionShape.OtherEnumerable)
+        {
+            // Most enumerables are collections underneath: when the count is known, build the result at its size.
+            code.Open($"if ({TypeNames.TryGetNonEnumeratedCount}(source, out var count))");
+            WriteBody(code, member, map, counted: true);
+            code.Close();
+            code.Open("else");
+            WriteBody(code, member, map, counted: false);
+            code.Close();
+        }
+        else
+        {
+            WriteBody(code, member, map, counted: false);
+        }
+
+        code.Close();
+    }
+
+    /// <summary>
+    /// An interface usually holds a list or an array. Mapping those through their own helpers reads items without an
+    /// interface call per item or a boxed enumerator.
+    /// </summary>
+    private void WriteFastPaths(CodeWriter code, MemberMap member, string method)
+    {
+        var item = member.SourceItemName!;
+        WriteFastPath(code, member, method, CollectionShape.List, TypeNames.List(item), "list");
+        WriteFastPath(code, member, method, CollectionShape.Array, item + "[]", "array");
+    }
+
+    private void WriteFastPath(CodeWriter code, MemberMap member, string method, CollectionShape shape, string type, string local)
+    {
+        var helper = NameFor(member with { SourceShape = shape, SourceTypeName = type }, method);
+        code.Open($"if (source is {type} {local})");
+        code.Line($"return {helper}({local});");
+        code.Close();
+    }
+
+    /// <summary>How to read the source's count, or null when it isn't known or isn't needed.</summary>
+    private string? Count(MemberMap member)
+    {
+        // HashSet<T>(int capacity) isn't in netstandard2.0, so a set needs the count only where that exists.
+        if (TypeFacts.BuildsSet(member.DestinationShape) && !options.UseSetCapacity)
+        {
+            return null;
+        }
+
+        return member.SourceShape switch
         {
             CollectionShape.Array => "source.Length",
             CollectionShape.IEnumerable or CollectionShape.OtherEnumerable => null,
             _ => "source.Count",
         };
-        var indexable = !buildsSet
-            && shape is CollectionShape.Array or CollectionShape.List or CollectionShape.IList or CollectionShape.IReadOnlyList;
-        var map = member.CheckItemNull ? $"item == null ? null : {method}(item)" : $"{method}(item)";
+    }
 
-        code.Open($"private static {BuiltType(member)} {name}({member.SourceTypeName} source)");
-        if (count is not null)
+    /// <summary>Builds and returns <c>result</c>; <paramref name="counted"/> means a local <c>count</c> is in scope.</summary>
+    private void WriteBody(CodeWriter code, MemberMap member, string map, bool counted)
+    {
+        var shape = member.SourceShape;
+        var buildsArray = TypeFacts.BuildsArray(member.DestinationShape);
+        if (counted && buildsArray)
         {
-            code.Line($"var count = {count};");
+            // An empty array can't change, so every empty result can be the same one.
+            code.Open("if (count == 0)");
+            code.Line($"return {TypeNames.EmptyArray(member.DestinationItemName!)};");
+            code.Close();
         }
 
-        var store = WriteResult(code, member, count is not null);
+        var store = WriteResult(code, member, counted);
+        var indexable = counted
+            && shape is CollectionShape.Array or CollectionShape.List or CollectionShape.IList or CollectionShape.IReadOnlyList;
         if (indexable)
         {
             WriteIndexLoop(code, shape, string.Format(store, map));
@@ -77,8 +146,7 @@ internal sealed class CollectionHelpers
             WriteForEach(code, string.Format(store, map), store.Contains("[i]"));
         }
 
-        code.Line(TypeFacts.BuildsArray(member.DestinationShape) && count is null ? "return result.ToArray();" : "return result;");
-        code.Close();
+        code.Line(buildsArray && !counted ? "return result.ToArray();" : "return result;");
     }
 
     /// <summary>
@@ -90,7 +158,7 @@ internal sealed class CollectionHelpers
         var item = member.DestinationItemName!;
         if (TypeFacts.BuildsSet(member.DestinationShape))
         {
-            code.Line($"var result = new {TypeNames.HashSet(item)}();");
+            code.Line($"var result = new {TypeNames.HashSet(item)}({(counted ? "count" : string.Empty)});");
             return "result.Add({0});";
         }
 

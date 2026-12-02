@@ -1,0 +1,33 @@
+# Weekly dependency updates. Minor and patch updates come as one pull request per ecosystem and merge themselves once
+# the checks pass (workflows/dependabot-automerge.yml); each major update gets its own pull request to review.
+# Nothing here ships in the package: the generator's own references are compile-time only (PrivateAssets="all") and
+# the package has no dependencies. So NuGet titles start "build(deps):" and Actions titles "ci(deps):", and neither
+# releases; the updates go out with the next feat: or fix:.
+version: 2
+
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      nuget:
+        update-types: [minor, patch]
+    ignore:
+      # Pinned on purpose: the generator builds against the oldest Roslyn it supports (.NET 8 SDK, VS 17.8), so a
+      # newer one would stop it loading in those compilers. Change it by hand, together with the README.
+      - dependency-name: "Microsoft.CodeAnalysis.CSharp"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      actions:
+        update-types: [minor, patch]

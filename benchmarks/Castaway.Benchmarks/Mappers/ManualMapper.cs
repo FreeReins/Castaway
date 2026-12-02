@@ -36,4 +36,37 @@ public static class ManualMapper
             Tags = new List<string>(source.Tags),
         };
     }
+
+    /// <summary>The loops most people write: exact sizes where the count is at hand, a list otherwise.</summary>
+    public static Basket Map(BasketEntity source)
+    {
+        var lazy = new List<OrderLineDto>();
+        foreach (var line in source.Lazy)
+        {
+            lazy.Add(Map(line));
+        }
+
+        var indexed = new List<OrderLineDto>(source.Indexed.Count);
+        foreach (var line in source.Indexed)
+        {
+            indexed.Add(Map(line));
+        }
+
+        var unique = new HashSet<OrderLineDto>(source.Unique.Count);
+        foreach (var line in source.Unique)
+        {
+            unique.Add(Map(line));
+        }
+
+        var empty = new OrderLineDto[source.Empty.Count];
+        for (var i = 0; i < empty.Length; i++)
+        {
+            empty[i] = Map(source.Empty[i]);
+        }
+
+        return new Basket { Lazy = lazy.ToArray(), Indexed = indexed, Unique = unique, Empty = empty };
+    }
+
+    private static OrderLineDto Map(OrderLine line) =>
+        new() { ProductId = line.ProductId, ProductName = line.ProductName, Quantity = line.Quantity, UnitPrice = line.UnitPrice };
 }

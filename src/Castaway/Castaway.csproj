@@ -5,7 +5,25 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
     <IsRoslynComponent>true</IsRoslynComponent>
-    <Version>0.1.0</Version>
+  </PropertyGroup>
+  <PropertyGroup>
+    <!-- The release workflow sets the version from the commit messages (CONTRIBUTING.md, Releases). -->
+    <Version>0.0.0-dev</Version>
+    <PackageId>Castaway</PackageId>
+    <Authors>FreeReins Software</Authors>
+    <Description>Writes object-mapping code at compile time. Put [MapsTo(typeof(Target))] on a class and get plain extension methods that copy every property both ways, with no reflection and no run-time dependency.</Description>
+    <PackageTags>mapper;mapping;object-mapper;source-generator;roslyn</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/FreeReins/Castaway</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/FreeReins/Castaway</RepositoryUrl>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <!-- A generator only: it runs in the compiler, so nothing goes in lib/, the package has no dependencies, and it
+         doesn't flow to projects that reference the one using it. .github/scripts/check-package.sh checks this. -->
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <DevelopmentDependency>true</DevelopmentDependency>
+    <!-- NU5128: there's no lib/ folder on purpose, so there are no dependency groups to match it. -->
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
@@ -14,6 +32,10 @@
   <ItemGroup>
     <AdditionalFiles Include="AnalyzerReleases.Shipped.md" />
     <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="$(OutputPath)$(AssemblyName).dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+    <None Include="../../README.md" Pack="true" PackagePath="/" Visible="false" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Castaway.Tests" />

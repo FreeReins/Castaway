@@ -2,7 +2,7 @@
 #nullable enable
 
 /// <summary>Maps Dog to and from other types. Written by Castaway.</summary>
-[global::System.CodeDom.Compiler.GeneratedCode("Castaway", "0.1.0")]
+[global::System.CodeDom.Compiler.GeneratedCode("Castaway", "{version}")]
 [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
 public static class DogMapping
 {

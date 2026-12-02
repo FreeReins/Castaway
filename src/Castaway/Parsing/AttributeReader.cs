@@ -9,7 +9,7 @@ internal static class AttributeReader
     {
         foreach (var attribute in symbol.GetAttributes())
         {
-            if (attribute.AttributeClass?.ToDisplayString() == metadataName)
+            if (TypeFacts.IsNamed(attribute.AttributeClass, metadataName))
             {
                 return attribute;
             }

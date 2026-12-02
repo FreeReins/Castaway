@@ -4,7 +4,7 @@
 namespace Lists
 {
     /// <summary>Maps BagEntity to and from other types. Written by Castaway.</summary>
-    [global::System.CodeDom.Compiler.GeneratedCode("Castaway", "0.1.0")]
+    [global::System.CodeDom.Compiler.GeneratedCode("Castaway", "{version}")]
     [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     public static class BagEntityMapping
     {
@@ -19,7 +19,7 @@ namespace Lists
                 ToArray = global::System.Linq.Enumerable.ToArray(source.ToArray),
                 Set = new global::System.Collections.Generic.HashSet<string>(source.Set),
                 Lazy = global::System.Linq.Enumerable.ToArray(source.Lazy),
-                Maybe = source.Maybe == null ? null : new global::System.Collections.Generic.List<string>(source.Maybe),
+                Maybe = source.Maybe is null ? null : new global::System.Collections.Generic.List<string>(source.Maybe),
                 Holes = new global::System.Collections.Generic.List<string?>(source.Holes),
             };
         }
@@ -35,7 +35,7 @@ namespace Lists
                 ToArray = new global::System.Collections.Generic.List<int>(source.ToArray),
                 Set = new global::System.Collections.Generic.HashSet<string>(source.Set),
                 Lazy = global::System.Linq.Enumerable.ToArray(source.Lazy),
-                Maybe = source.Maybe == null ? null : new global::System.Collections.Generic.List<string>(source.Maybe),
+                Maybe = source.Maybe is null ? null : new global::System.Collections.Generic.List<string>(source.Maybe),
                 Holes = new global::System.Collections.Generic.List<string?>(source.Holes),
             };
         }

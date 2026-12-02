@@ -1,7 +1,5 @@
-using System.Collections.Generic;
 using Castaway.Model;
 using Castaway.Parsing;
-using Microsoft.CodeAnalysis;
 
 namespace Castaway.Emit;
 
@@ -14,24 +12,24 @@ internal sealed class MappingEmitter
     public static readonly string Version = typeof(MappingEmitter).Assembly.GetName().Version!.ToString(3);
 
     private readonly CodeWriter code = new();
-    private readonly HashSet<(string Name, string Parameter)> signatures = new();
     private readonly MappingModel model;
     private readonly MethodTable methods;
     private readonly GeneratorOptions options;
     private readonly CollectionHelpers helpers;
-    private readonly List<Diagnostic> diagnostics;
 
-    private MappingEmitter(MappingModel model, MethodTable methods, GeneratorOptions options, List<Diagnostic> diagnostics)
+    private MappingEmitter(EmitInput input)
     {
-        this.model = model;
-        this.methods = methods;
-        this.options = options;
-        this.diagnostics = diagnostics;
-        helpers = new CollectionHelpers(options.UseCollectionsMarshal);
+        model = input.Model;
+        methods = new MethodTable(input.Methods);
+        options = input.Options;
+        helpers = new CollectionHelpers(options);
     }
 
-    public static string Emit(MappingModel model, MethodTable methods, GeneratorOptions options, List<Diagnostic> diagnostics) =>
-        new MappingEmitter(model, methods, options, diagnostics).WriteFile();
+    /// <summary>
+    /// The code for one mapping. Problems are left out here (a duplicate method, a member with no conversion);
+    /// <see cref="MappingChecks"/> reports them.
+    /// </summary>
+    public static string Emit(EmitInput input) => new MappingEmitter(input).WriteFile();
 
     private string WriteFile()
     {
@@ -52,16 +50,18 @@ internal sealed class MappingEmitter
         code.Line("[global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]");
         code.Open($"{(model.IsPublic ? "public" : "internal")} static class {model.ClassName}");
 
-        foreach (var pair in model.Pairs)
+        var first = true;
+        foreach (var planned in PlannedMethod.For(model, options))
         {
-            if (pair.EmitTo)
+            if (!planned.IsDuplicate)
             {
-                WriteMethod(pair, MethodTable.ToName(pair, options), pair.SourceName, pair.TargetName, pair.ToMembers);
-            }
+                if (!first)
+                {
+                    code.Line();
+                }
 
-            if (pair.EmitFrom)
-            {
-                WriteMethod(pair, MethodTable.FromName(pair, options), pair.TargetName, pair.SourceName, pair.FromMembers);
+                WriteMethod(planned);
+                first = false;
             }
         }
 
@@ -75,24 +75,14 @@ internal sealed class MappingEmitter
         return code.ToString();
     }
 
-    private void WriteMethod(PairModel pair, string name, string from, string to, EquatableArray<MemberMap> members)
+    private void WriteMethod(PlannedMethod planned)
     {
-        if (!signatures.Add((name, from)))
-        {
-            diagnostics.Add(Diagnostic.Create(Diagnostics.DuplicateMethod, pair.Location?.ToLocation(), model.ClassName, name, from));
-            return;
-        }
-
-        if (signatures.Count > 1)
-        {
-            code.Line();
-        }
-
+        var (name, from, to) = (planned.Name, planned.From, planned.To);
         code.Line($"/// <summary>Creates a <see cref=\"{to}\"/> from <paramref name=\"source\"/>.</summary>");
         code.Open($"public static {to} {name}(this {from} source)");
         code.Line($"return new {to}");
         code.Line("{");
-        foreach (var member in members)
+        foreach (var member in planned.Members)
         {
             if (Value(member) is { } value)
             {
@@ -104,7 +94,7 @@ internal sealed class MappingEmitter
         code.Close();
     }
 
-    /// <summary>The expression that fills <paramref name="member"/>, or null (and CAST005) when there's none.</summary>
+    /// <summary>The expression that fills <paramref name="member"/>, or null when there's none (CAST005).</summary>
     private string? Value(MemberMap member)
     {
         var read = "source." + member.SourceName;
@@ -126,9 +116,6 @@ internal sealed class MappingEmitter
         var method = methods.Find(member.SourceItemKey, member.DestinationItemKey);
         if (method is null)
         {
-            var labels = member.Labels;
-            diagnostics.Add(Diagnostic.Create(
-                Diagnostics.NoConversion, member.Location?.ToLocation(), labels.Source, labels.SourceType, labels.Destination, labels.DestinationType));
             return null;
         }
 
@@ -143,5 +130,5 @@ internal sealed class MappingEmitter
             : $"new {CollectionHelpers.BuiltType(member)}({read})";
 
     private static string OrNull(MemberMap member, string read, string value) =>
-        member.CheckNull ? $"{read} == null ? null : {value}" : value;
+        member.CheckNull ? $"{read} is null ? null : {value}" : value;
 }

@@ -9,6 +9,7 @@ namespace Castaway.Model;
 /// <param name="DestinationShape">For collections: the kind of collection written.</param>
 /// <param name="SourceTypeName">For nested collections: the source collection type, as written in code.</param>
 /// <param name="SourceItemKey">For nested kinds: the source item type, to look up the mapping method.</param>
+/// <param name="SourceItemName">For collections: the source item type, as written in code.</param>
 /// <param name="DestinationItemKey">For nested kinds: the destination item type, to look up the mapping method.</param>
 /// <param name="DestinationItemName">For collections: the destination item type, as written in code.</param>
 /// <param name="CheckNull">True when the source value may be null and null is passed on.</param>
@@ -24,6 +25,7 @@ internal sealed record MemberMap(
     CollectionShape DestinationShape,
     string? SourceTypeName,
     string? SourceItemKey,
+    string? SourceItemName,
     string? DestinationItemKey,
     string? DestinationItemName,
     bool CheckNull,

@@ -19,6 +19,8 @@ keeping it.
 ## Rules the code doesn't make obvious
 
 - Never commit or push. The owner does that.
+- Never write a version number in the `.csproj`, README or expected files. The release workflow chooses it from
+  the pull request titles (CONTRIBUTING.md, Releases).
 - The generator targets netstandard2.0 and Roslyn 4.8.0. Don't use APIs newer than that.
 - The code it writes must compile with C# 7.3 on netstandard2.0: no `#nullable` unless the language version allows
   it, no collection expressions, no newer syntax. `OutputTests` checks this.

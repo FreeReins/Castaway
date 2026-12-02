@@ -4,7 +4,7 @@
 namespace Orders
 {
     /// <summary>Maps CustomerEntity to and from other types. Written by Castaway.</summary>
-    [global::System.CodeDom.Compiler.GeneratedCode("Castaway", "0.1.0")]
+    [global::System.CodeDom.Compiler.GeneratedCode("Castaway", "{version}")]
     [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     public static class CustomerEntityMapping
     {
@@ -35,7 +35,7 @@ namespace Orders
 namespace Orders
 {
     /// <summary>Maps Line to and from other types. Written by Castaway.</summary>
-    [global::System.CodeDom.Compiler.GeneratedCode("Castaway", "0.1.0")]
+    [global::System.CodeDom.Compiler.GeneratedCode("Castaway", "{version}")]
     [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     public static class LineMapping
     {
@@ -66,7 +66,7 @@ namespace Orders
 namespace Orders
 {
     /// <summary>Maps OrderEntity to and from other types. Written by Castaway.</summary>
-    [global::System.CodeDom.Compiler.GeneratedCode("Castaway", "0.1.0")]
+    [global::System.CodeDom.Compiler.GeneratedCode("Castaway", "{version}")]
     [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     public static class OrderEntityMapping
     {
@@ -77,13 +77,13 @@ namespace Orders
             {
                 Id = source.Id,
                 Customer = global::Orders.CustomerEntityMapping.ToCustomer(source.Customer),
-                Backup = source.Backup == null ? null : global::Orders.CustomerEntityMapping.ToCustomer(source.Backup),
+                Backup = source.Backup is null ? null : global::Orders.CustomerEntityMapping.ToCustomer(source.Backup),
                 Lines = MapCollection1(source.Lines),
                 Extra = MapCollection2(source.Extra),
                 Indexed = MapCollection3(source.Indexed),
                 Lazy = MapCollection4(source.Lazy),
                 Counted = MapCollection5(source.Counted),
-                Optional = source.Optional == null ? null : MapCollection6(source.Optional),
+                Optional = source.Optional is null ? null : MapCollection6(source.Optional),
                 Holes = MapCollection7(source.Holes),
             };
         }
@@ -95,13 +95,13 @@ namespace Orders
             {
                 Id = source.Id,
                 Customer = global::Orders.CustomerEntityMapping.ToCustomerEntity(source.Customer),
-                Backup = source.Backup == null ? null : global::Orders.CustomerEntityMapping.ToCustomerEntity(source.Backup),
+                Backup = source.Backup is null ? null : global::Orders.CustomerEntityMapping.ToCustomerEntity(source.Backup),
                 Lines = MapCollection8(source.Lines),
                 Extra = MapCollection9(source.Extra),
                 Indexed = MapCollection10(source.Indexed),
                 Lazy = MapCollection10(source.Lazy),
                 Counted = MapCollection11(source.Counted),
-                Optional = source.Optional == null ? null : MapCollection12(source.Optional),
+                Optional = source.Optional is null ? null : MapCollection12(source.Optional),
                 Holes = MapCollection13(source.Holes),
             };
         }
@@ -109,6 +109,10 @@ namespace Orders
         private static global::Orders.Line[] MapCollection1(global::System.Collections.Generic.List<global::Orders.LineEntity> source)
         {
             var count = source.Count;
+            if (count == 0)
+            {
+                return global::System.Array.Empty<global::Orders.Line>();
+            }
             var result = new global::Orders.Line[count];
             var items = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(source);
             for (var i = 0; i < items.Length; i++)
@@ -135,7 +139,19 @@ namespace Orders
 
         private static global::Orders.Line[] MapCollection3(global::System.Collections.Generic.IReadOnlyList<global::Orders.LineEntity> source)
         {
+            if (source is global::System.Collections.Generic.List<global::Orders.LineEntity> list)
+            {
+                return MapCollection1(list);
+            }
+            if (source is global::Orders.LineEntity[] array)
+            {
+                return MapCollection14(array);
+            }
             var count = source.Count;
+            if (count == 0)
+            {
+                return global::System.Array.Empty<global::Orders.Line>();
+            }
             var result = new global::Orders.Line[count];
             for (var i = 0; i < count; i++)
             {
@@ -147,17 +163,52 @@ namespace Orders
 
         private static global::Orders.Line[] MapCollection4(global::System.Collections.Generic.IEnumerable<global::Orders.LineEntity> source)
         {
-            var result = new global::System.Collections.Generic.List<global::Orders.Line>();
-            foreach (var item in source)
+            if (source is global::System.Collections.Generic.List<global::Orders.LineEntity> list)
             {
-                result.Add(global::Orders.LineMapping.ToLine(item));
+                return MapCollection1(list);
             }
-            return result.ToArray();
+            if (source is global::Orders.LineEntity[] array)
+            {
+                return MapCollection14(array);
+            }
+            if (global::System.Linq.Enumerable.TryGetNonEnumeratedCount(source, out var count))
+            {
+                if (count == 0)
+                {
+                    return global::System.Array.Empty<global::Orders.Line>();
+                }
+                var result = new global::Orders.Line[count];
+                var i = 0;
+                foreach (var item in source)
+                {
+                    result[i] = global::Orders.LineMapping.ToLine(item);
+                    i++;
+                }
+                return result;
+            }
+            else
+            {
+                var result = new global::System.Collections.Generic.List<global::Orders.Line>();
+                foreach (var item in source)
+                {
+                    result.Add(global::Orders.LineMapping.ToLine(item));
+                }
+                return result.ToArray();
+            }
         }
 
         private static global::System.Collections.Generic.HashSet<global::Orders.Line> MapCollection5(global::System.Collections.Generic.ICollection<global::Orders.LineEntity> source)
         {
-            var result = new global::System.Collections.Generic.HashSet<global::Orders.Line>();
+            if (source is global::System.Collections.Generic.List<global::Orders.LineEntity> list)
+            {
+                return MapCollection15(list);
+            }
+            if (source is global::Orders.LineEntity[] array)
+            {
+                return MapCollection16(array);
+            }
+            var count = source.Count;
+            var result = new global::System.Collections.Generic.HashSet<global::Orders.Line>(count);
             foreach (var item in source)
             {
                 result.Add(global::Orders.LineMapping.ToLine(item));
@@ -190,13 +241,21 @@ namespace Orders
             for (var i = 0; i < items.Length; i++)
             {
                 var item = items[i];
-                target[i] = item == null ? null : global::Orders.LineMapping.ToLine(item);
+                target[i] = item is null ? null : global::Orders.LineMapping.ToLine(item);
             }
             return result;
         }
 
         private static global::System.Collections.Generic.List<global::Orders.LineEntity> MapCollection8(global::System.Collections.Generic.IReadOnlyList<global::Orders.Line> source)
         {
+            if (source is global::System.Collections.Generic.List<global::Orders.Line> list)
+            {
+                return MapCollection12(list);
+            }
+            if (source is global::Orders.Line[] array)
+            {
+                return MapCollection17(array);
+            }
             var count = source.Count;
             var result = new global::System.Collections.Generic.List<global::Orders.LineEntity>(count);
             global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
@@ -212,6 +271,10 @@ namespace Orders
         private static global::Orders.LineEntity[] MapCollection9(global::System.Collections.Generic.List<global::Orders.Line> source)
         {
             var count = source.Count;
+            if (count == 0)
+            {
+                return global::System.Array.Empty<global::Orders.LineEntity>();
+            }
             var result = new global::Orders.LineEntity[count];
             var items = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(source);
             for (var i = 0; i < items.Length; i++)
@@ -225,6 +288,10 @@ namespace Orders
         private static global::Orders.LineEntity[] MapCollection10(global::Orders.Line[] source)
         {
             var count = source.Length;
+            if (count == 0)
+            {
+                return global::System.Array.Empty<global::Orders.LineEntity>();
+            }
             var result = new global::Orders.LineEntity[count];
             for (var i = 0; i < source.Length; i++)
             {
@@ -274,7 +341,62 @@ namespace Orders
             for (var i = 0; i < items.Length; i++)
             {
                 var item = items[i];
-                target[i] = item == null ? null : global::Orders.LineMapping.ToEntity(item);
+                target[i] = item is null ? null : global::Orders.LineMapping.ToEntity(item);
+            }
+            return result;
+        }
+
+        private static global::Orders.Line[] MapCollection14(global::Orders.LineEntity[] source)
+        {
+            var count = source.Length;
+            if (count == 0)
+            {
+                return global::System.Array.Empty<global::Orders.Line>();
+            }
+            var result = new global::Orders.Line[count];
+            for (var i = 0; i < source.Length; i++)
+            {
+                var item = source[i];
+                result[i] = global::Orders.LineMapping.ToLine(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.HashSet<global::Orders.Line> MapCollection15(global::System.Collections.Generic.List<global::Orders.LineEntity> source)
+        {
+            var count = source.Count;
+            var result = new global::System.Collections.Generic.HashSet<global::Orders.Line>(count);
+            var items = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(source);
+            for (var i = 0; i < items.Length; i++)
+            {
+                var item = items[i];
+                result.Add(global::Orders.LineMapping.ToLine(item));
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.HashSet<global::Orders.Line> MapCollection16(global::Orders.LineEntity[] source)
+        {
+            var count = source.Length;
+            var result = new global::System.Collections.Generic.HashSet<global::Orders.Line>(count);
+            for (var i = 0; i < source.Length; i++)
+            {
+                var item = source[i];
+                result.Add(global::Orders.LineMapping.ToLine(item));
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Orders.LineEntity> MapCollection17(global::Orders.Line[] source)
+        {
+            var count = source.Length;
+            var result = new global::System.Collections.Generic.List<global::Orders.LineEntity>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            for (var i = 0; i < source.Length; i++)
+            {
+                var item = source[i];
+                target[i] = global::Orders.LineMapping.ToEntity(item);
             }
             return result;
         }

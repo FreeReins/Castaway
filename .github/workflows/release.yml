@@ -1,0 +1,106 @@
+# Releases on every merge to main whose commits call for one (.github/scripts/next-version.sh reads the Conventional
+# Commit messages: fix: a patch, feat: a minor, ! a major). It builds and tests everything, packs Castaway with that
+# version, checks the package installs and works, then publishes it to NuGet and makes an immutable GitHub release
+# with notes and the .nupkg. Nothing is tagged or published until every check has passed; if one fails, the next merge
+# tries the same version again.
+# The version exists only here: the .csproj has none, so a local pack is 0.0.0-dev.
+# One-time setup: see CONTRIBUTING.md, Releases.
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One release at a time, so two quick merges can't choose the same version. A waiting run isn't cancelled.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      release: ${{ steps.next.outputs.release }}
+      version: ${{ steps.next.outputs.version }}
+      tag: ${{ steps.next.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: next
+        name: Choose the version
+        run: .github/scripts/next-version.sh
+
+  package:
+    needs: version
+    if: needs.version.outputs.release == 'true'
+    runs-on: ubuntu-24.04
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+      - name: Build, test and measure coverage
+        run: scripts/check.sh --coverage
+      - name: Pack
+        run: |
+          dotnet pack src/Castaway -c Release -o artifacts/package -nologo \
+            -p:Version="$VERSION" -p:ContinuousIntegrationBuild=true
+      - name: Check the package installs and works
+        run: .github/scripts/check-package.sh "artifacts/package/Castaway.$VERSION.nupkg"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: artifacts/package/*.nupkg
+          if-no-files-found: error
+          retention-days: 1
+
+  release:
+    needs: [version, package]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write # NuGet trusted publishing
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
+      VERSION: ${{ needs.version.outputs.version }}
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+          path: package
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+      # Immutable releases lock a release's files when it is published, so it is made as a draft with the package
+      # first. The draft makes no tag, so if the NuGet push fails, the next run replaces it.
+      - name: Draft the release
+        run: |
+          if [[ "$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null)" == "true" ]]; then
+            echo "Replacing the draft $TAG left by an earlier run that failed."
+            gh release delete "$TAG" --yes
+          fi
+          gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "$TAG" --generate-notes package/*.nupkg
+      # Trusted publishing swaps this run's GitHub identity for a NuGet API key that lasts an hour, so no long-lived
+      # key is stored. --skip-duplicate lets a rerun get past a push that worked before the release failed.
+      - id: nuget
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+      - name: Publish to NuGet
+        run: |
+          dotnet nuget push "package/Castaway.$VERSION.nupkg" --source https://api.nuget.org/v3/index.json \
+            --api-key "$NUGET_API_KEY" --skip-duplicate
+        env:
+          NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
+      # Publishing the draft also creates the tag on this commit.
+      - name: Publish the release
+        run: gh release edit "$TAG" --draft=false

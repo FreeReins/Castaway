@@ -5,4 +5,12 @@ namespace Castaway.Model;
 /// <param name="FromMethod">The assembly-wide default name for the target-to-source method.</param>
 /// <param name="UseCollectionsMarshal">True when the target framework has <c>CollectionsMarshal.SetCount</c> (.NET 8+).</param>
 /// <param name="UseNullableSyntax">True when the language version is C# 8 or later, so <c>#nullable</c> is allowed.</param>
-internal sealed record GeneratorOptions(string? ToMethod, string? FromMethod, bool UseCollectionsMarshal, bool UseNullableSyntax);
+/// <param name="UseSetCapacity">True when sets can be created at their final size.</param>
+/// <param name="UseNonEnumeratedCount">True when <c>Enumerable.TryGetNonEnumeratedCount</c> can size results.</param>
+internal sealed record GeneratorOptions(
+    string? ToMethod,
+    string? FromMethod,
+    bool UseCollectionsMarshal,
+    bool UseNullableSyntax,
+    bool UseSetCapacity,
+    bool UseNonEnumeratedCount);
