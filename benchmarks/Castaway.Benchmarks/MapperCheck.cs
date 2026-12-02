@@ -29,6 +29,18 @@ public static class MapperCheck
             }
         }
 
+        Same("flat record", ManualMapper.MapRecord(person), person.ToPersonRecord(), MapperlyMapper.MapRecord(person), person.Adapt<PersonRecord>(MapsterConfig.Instance));
+
+        OrderRecord[] records = [order.ToOrderRecord(), MapperlyMapper.MapRecord(order), order.Adapt<OrderRecord>(MapsterConfig.Instance)];
+        Same("nested record", ManualMapper.MapRecord(order), records);
+        for (var i = 0; i < records.Length; i++)
+        {
+            if (ReferenceEquals(records[i].Tags, order.Tags))
+            {
+                throw new InvalidOperationException($"{Names[i]} shares the tags list with its source record instead of copying it.");
+            }
+        }
+
         var basket = TestData.Basket();
         SameAsManual("shapes", ManualMapper.Map(basket), basket.ToBasket());
     }

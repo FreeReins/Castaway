@@ -37,6 +37,30 @@ public static class ManualMapper
         };
     }
 
+    public static PersonRecord MapRecord(Person source) => new(
+        source.Id,
+        source.ExternalId,
+        source.FirstName,
+        source.LastName,
+        source.Email,
+        source.Phone,
+        source.BirthDate,
+        source.Balance,
+        source.IsVerified,
+        source.Status);
+
+    public static OrderRecord MapRecord(Order source)
+    {
+        var lines = new List<OrderLineRecord>(source.Lines.Count);
+        foreach (var line in source.Lines)
+        {
+            lines.Add(new OrderLineRecord(line.ProductId, line.ProductName, line.Quantity, line.UnitPrice));
+        }
+
+        var customer = new CustomerRecord(source.Customer.Id, source.Customer.Name, source.Customer.Email);
+        return new OrderRecord(source.Id, source.PlacedAt, customer, lines, new List<string>(source.Tags));
+    }
+
     /// <summary>The loops most people write: exact sizes where the count is at hand, a list otherwise.</summary>
     public static Basket Map(BasketEntity source)
     {

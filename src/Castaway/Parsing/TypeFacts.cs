@@ -126,28 +126,50 @@ internal static class TypeFacts
         return false;
     }
 
-    /// <summary>True when an object initializer can create the type from the generated code.</summary>
-    public static bool IsCreatable(INamedTypeSymbol type, Compilation compilation)
+    /// <summary>
+    /// The constructors the generated code could call to create the type. Null when it can't be created: it's
+    /// abstract or static, or has no accessible constructor. Empty when it needs no arguments: a struct, or a class
+    /// with an accessible parameterless constructor. Otherwise the accessible constructors with the most parameters,
+    /// leaving out a record's copy constructor; more than one means the choice is ambiguous.
+    /// </summary>
+    public static List<IMethodSymbol>? Constructors(INamedTypeSymbol type, Compilation compilation)
     {
         if (type.IsAbstract || type.IsStatic || type.TypeKind is not (TypeKind.Class or TypeKind.Struct))
         {
-            return false;
+            return null;
         }
 
+        var result = new List<IMethodSymbol>();
         if (type.TypeKind == TypeKind.Struct)
         {
-            return true;
+            return result;
         }
 
         foreach (var constructor in type.InstanceConstructors)
         {
-            if (constructor.Parameters.Length == 0 && compilation.IsSymbolAccessibleWithin(constructor, compilation.Assembly))
+            if (!compilation.IsSymbolAccessibleWithin(constructor, compilation.Assembly) || IsCopyConstructor(type, constructor))
             {
-                return true;
+                continue;
+            }
+
+            if (constructor.Parameters.Length == 0)
+            {
+                result.Clear();
+                return result;
+            }
+
+            if (result.Count > 0 && constructor.Parameters.Length > result[0].Parameters.Length)
+            {
+                result.Clear();
+            }
+
+            if (result.Count == 0 || constructor.Parameters.Length == result[0].Parameters.Length)
+            {
+                result.Add(constructor);
             }
         }
 
-        return false;
+        return result.Count == 0 ? null : result;
     }
 
     /// <summary>The instance properties of the type and its base types; the most derived one wins a name.</summary>
@@ -220,6 +242,13 @@ internal static class TypeFacts
 
         return ns is null || ns.IsGlobalNamespace;
     }
+
+    /// <summary>The property with this name, or else one whose name differs only in case (a parameter's name).</summary>
+    public static IPropertySymbol? Named(List<IPropertySymbol> properties, string name) =>
+        properties.Find(p => p.Name == name) ?? properties.Find(p => string.Equals(p.Name, name, System.StringComparison.OrdinalIgnoreCase));
+
+    private static bool IsCopyConstructor(INamedTypeSymbol type, IMethodSymbol constructor) =>
+        constructor.Parameters.Length == 1 && SymbolEqualityComparer.Default.Equals(constructor.Parameters[0].Type.OriginalDefinition, type.OriginalDefinition);
 
     private static bool NameMatches(string name, string text, int start, int end) =>
         name.Length == end - start && string.CompareOrdinal(name, 0, text, start, name.Length) == 0;

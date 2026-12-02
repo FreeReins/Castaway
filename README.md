@@ -119,6 +119,7 @@ error CAST001: Product.Sku has no match on ProductEntity. Add it there, or mark 
 | Skip | `[MapIgnore]` on either property |
 | Custom conversion | `[MapWith(typeof(Converters), nameof(Read), nameof(Write))]` on either property. `Read` converts from the class with `[MapsTo]` to its target, and `Write` converts back. Both are static methods, checked at compile time |
 | Init-only and `required` properties | Supported: the generated code uses object initializers |
+| Constructors and positional records | A type with no parameterless constructor is created through the constructor with the most parameters. Each parameter takes the property with the same name, ignoring case (`id` gets `Id`), so `record ProductDto(int Id, string Name)` works, as do `[property: MapFrom]` and `[MapWith]`. Properties the constructor doesn't set go in an object initializer |
 | Inherited properties | Included |
 | Nullable reference types | Checked: a value that can be null won't go into a property that can't hold it ([CAST004](#diagnostics)) |
 
@@ -138,14 +139,27 @@ every mapper copies the lists rather than sharing them (Mapperly with `UseDeepCl
 
 | Scenario | Hand-written | Castaway | Mapperly 4.3 | Mapster 10.0 |
 |---|---:|---:|---:|---:|
-| Flat, 10 properties | **11.3 ns** | 11.9 ns | 11.8 ns | 20.9 ns |
-| Nested, 1 line | **61.3 ns** | 65.2 ns | 68.3 ns | 81.6 ns |
-| Nested, 20 lines | 213.7 ns | **203.5 ns** | 212.0 ns | 232.0 ns |
-| Nested, 500 lines | 4,121 ns | **3,673 ns** | 4,145 ns | 4,080 ns |
+| Flat, 10 properties | **11.3 ns** | 11.4 ns | 11.7 ns | 21.3 ns |
+| Nested, 1 line | **59.8 ns** | 67.0 ns | 69.7 ns | 82.6 ns |
+| Nested, 20 lines | 222.8 ns | **210.6 ns** | 217.5 ns | 235.9 ns |
+| Nested, 500 lines | 3,974 ns | **3,698 ns** | 4,148 ns | 4,137 ns |
 
 For a flat object, Castaway is the same code you'd write by hand. For lists it's about 5% faster than the usual
-hand-written loop at 20 items and 11% faster at 500, because it fills the new list through a span instead of
+hand-written loop at 20 items and 7% faster at 500, because it fills the new list through a span instead of
 calling `Add` for each item. For a one-item list that setup costs a few nanoseconds.
+
+The same objects mapped to positional records (`record PersonRecord(int Id, ...)`, and an order record with a
+customer record and a list of line records) go through each record's constructor:
+
+| Records | Hand-written | Castaway | Mapperly 4.3 | Mapster 10.0 |
+|---|---:|---:|---:|---:|
+| Flat, 10 parameters | 10.5 ns | 10.5 ns | **10.4 ns** | 27.4 ns |
+| Nested, 1 line | **47.1 ns** | 47.7 ns | 49.0 ns | 83.9 ns |
+| Nested, 20 lines | 234.5 ns | **199.0 ns** | 207.6 ns | 381.8 ns |
+| Nested, 500 lines | 4,391 ns | **3,983 ns** | 4,210 ns | 8,140 ns |
+
+A flat record is a tie between the generators and hand-written code: the differences are within the measurement
+error. With lists, Castaway is 15% faster than the hand-written loop at 20 items and 9% faster at 500.
 
 Collections read through an interface (`IEnumerable<T>`, `IReadOnlyList<T>` and the like) usually hold a list or
 an array underneath. Castaway checks for those and reads them directly, sizes the result from the count when it's
@@ -156,8 +170,8 @@ the loops most people write by hand:
 
 | Shapes | Hand-written | Castaway | Allocated (hand-written / Castaway) |
 |---|---:|---:|---:|
-| 20 items each | 1,171 ns | **957 ns** | 4.52 KB / **3.91 KB** |
-| 500 items each | 24,173 ns | **23,044 ns** | 96.84 KB / **88.63 KB** |
+| 20 items each | 1,115 ns | **948 ns** | 4.52 KB / **3.91 KB** |
+| 500 items each | 24,703 ns | **22,422 ns** | 96.84 KB / **88.63 KB** |
 
 AutoMapper isn't in the comparison: from version 15 it's commercially licensed, and every earlier (MIT-licensed)
 version has open security advisories.
@@ -180,12 +194,14 @@ Every problem is a build error with a message that says what to do.
 | CAST004 | A value that can be null would go into a property that can't hold null |
 | CAST005 | Two properties have different types and there's no mapping between them |
 | CAST006 | A mapped type is private or protected |
-| CAST007 | A type mapped to has no accessible parameterless constructor, or is abstract |
+| CAST007 | A type mapped to has no accessible constructor, or is abstract |
 | CAST008 | A mapped type is generic |
 | CAST009 | `[MapWith]` gives no method for the way back on a two-way mapping |
 | CAST010 | Two mappings would make methods with the same name and parameter |
 | CAST011 | Both properties of a pair have `[MapWith]` |
 | CAST012 | Two types would get a mapping class with the same name (a nested `Outer.Inner` and a type `OuterInner`) |
+| CAST013 | A type mapped to has no parameterless constructor, and more than one with the most parameters |
+| CAST014 | A constructor parameter has no matching property on the other type, or its property is `[MapIgnore]` |
 
 ## Seeing the generated code
 
@@ -228,7 +244,6 @@ Yes. Castaway maps plain C# classes, so it works anywhere they do. It doesn't ge
 
 These aren't supported yet:
 
-- Positional records and constructor mapping (targets need a parameterless constructor)
 - Flattening (`Customer.Name` to `CustomerName`) and unflattening
 - Generic types
 - Dictionaries (they're assigned as they are, not copied)

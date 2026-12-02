@@ -17,4 +17,10 @@ internal enum MemberKind
 
     /// <summary>A static method named by <c>[MapWith]</c>.</summary>
     Converter,
+
+    /// <summary>
+    /// A constructor argument with no value, which an error has already reported. It gets the type's default value
+    /// so the rest of the generated code still compiles.
+    /// </summary>
+    Missing,
 }

@@ -13,6 +13,7 @@ public class OutputTests
     [Arguments(nameof(Sources.Nested))]
     [Arguments(nameof(Sources.Attributes))]
     [Arguments(nameof(Sources.Shapes))]
+    [Arguments(nameof(Sources.Constructors))]
     public async Task Writes_the_expected_code(string name)
     {
         var source = (string)typeof(Sources).GetField(name)!.GetValue(null)!;

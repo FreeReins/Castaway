@@ -2,6 +2,7 @@ namespace Castaway.Benchmarks.Models;
 
 /// <summary>A flat object with ten common property types.</summary>
 [MapsTo(typeof(PersonDto), Direction = MapDirection.To)]
+[MapsTo(typeof(PersonRecord), Direction = MapDirection.To)]
 public class Person
 {
     public int Id { get; set; }

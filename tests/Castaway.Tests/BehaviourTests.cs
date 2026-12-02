@@ -13,6 +13,7 @@ public class BehaviourTests
     [Arguments(nameof(Sources.Nested))]
     [Arguments(nameof(Sources.Attributes))]
     [Arguments(nameof(Sources.Shapes))]
+    [Arguments(nameof(Sources.Constructors))]
     public async Task Round_trips(string name)
     {
         var source = (string)typeof(Sources).GetField(name)!.GetValue(null)!;
