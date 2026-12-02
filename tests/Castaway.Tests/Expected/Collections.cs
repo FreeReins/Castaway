@@ -25,6 +25,19 @@ namespace Lists
             };
         }
 
+        /// <summary>Sets the properties of <paramref name="destination"/> from <paramref name="source"/>.</summary>
+        public static void ToBag(this global::Lists.BagEntity source, global::Lists.Bag destination)
+        {
+            destination.Words = new global::System.Collections.Generic.List<string>(source.Words);
+            destination.Numbers = global::System.Linq.Enumerable.ToArray(source.Numbers);
+            destination.Longs = global::System.Linq.Enumerable.ToArray(source.Longs);
+            destination.ToArray = global::System.Linq.Enumerable.ToArray(source.ToArray);
+            destination.Set = new global::System.Collections.Generic.HashSet<string>(source.Set);
+            destination.Lazy = global::System.Linq.Enumerable.ToArray(source.Lazy);
+            destination.Maybe = source.Maybe is null ? null : new global::System.Collections.Generic.List<string>(source.Maybe);
+            destination.Holes = new global::System.Collections.Generic.List<string?>(source.Holes);
+        }
+
         /// <summary>Creates a <see cref="global::Lists.BagEntity"/> from <paramref name="source"/>.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static global::Lists.BagEntity ToBagEntity(this global::Lists.Bag source)
@@ -40,6 +53,19 @@ namespace Lists
                 Maybe = source.Maybe is null ? null : new global::System.Collections.Generic.List<string>(source.Maybe),
                 Holes = new global::System.Collections.Generic.List<string?>(source.Holes),
             };
+        }
+
+        /// <summary>Sets the properties of <paramref name="destination"/> from <paramref name="source"/>.</summary>
+        public static void ToBagEntity(this global::Lists.Bag source, global::Lists.BagEntity destination)
+        {
+            destination.Words = new global::System.Collections.Generic.List<string>(source.Words);
+            destination.Numbers = global::System.Linq.Enumerable.ToArray(source.Numbers);
+            destination.Longs = global::System.Linq.Enumerable.ToArray(source.Longs);
+            destination.ToArray = new global::System.Collections.Generic.List<int>(source.ToArray);
+            destination.Set = new global::System.Collections.Generic.HashSet<string>(source.Set);
+            destination.Lazy = global::System.Linq.Enumerable.ToArray(source.Lazy);
+            destination.Maybe = source.Maybe is null ? null : new global::System.Collections.Generic.List<string>(source.Maybe);
+            destination.Holes = new global::System.Collections.Generic.List<string?>(source.Holes);
         }
 
         /// <summary>Creates a <see cref="global::Lists.Bag"/> from each item of <paramref name="source"/>, in order.</summary>

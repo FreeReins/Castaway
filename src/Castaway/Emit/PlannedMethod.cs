@@ -21,6 +21,27 @@ internal sealed record PlannedMethod(PairModel Pair, string Name, string From, s
     /// </summary>
     public string ListName => Name + "List";
 
+    /// <summary>
+    /// The members an existing object can take, for the overload that updates one. It's written only when there's at
+    /// least one, so a struct (which would be updated as a copy) or a record of <c>init</c> properties gets none.
+    /// </summary>
+    public List<MemberMap> UpdateMembers
+    {
+        get
+        {
+            var result = new List<MemberMap>();
+            foreach (var member in Members)
+            {
+                if (member.CanUpdate)
+                {
+                    result.Add(member);
+                }
+            }
+
+            return result;
+        }
+    }
+
     public static List<PlannedMethod> For(MappingModel model, GeneratorOptions options)
     {
         var signatures = new HashSet<(string Name, string Parameter)>();

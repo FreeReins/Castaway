@@ -20,6 +20,15 @@ namespace Old
             };
         }
 
+        /// <summary>Sets the properties of <paramref name="destination"/> from <paramref name="source"/>.</summary>
+        public static void ToItemDto(this global::Old.Item source, global::Old.ItemDto destination)
+        {
+            destination.Name = source.Name;
+            destination.Tags = source.Tags is null ? null : global::System.Linq.Enumerable.ToArray(source.Tags);
+            destination.Parts = source.Parts is null ? null : MapCollection1(source.Parts);
+            destination.Main = source.Main is null ? null : global::Old.PartMapping.ToPartDto(source.Main);
+        }
+
         /// <summary>Creates a <see cref="global::Old.Item"/> from <paramref name="source"/>.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static global::Old.Item ToItem(this global::Old.ItemDto source)
@@ -31,6 +40,15 @@ namespace Old
                 Parts = source.Parts is null ? null : MapCollection2(source.Parts),
                 Main = source.Main is null ? null : global::Old.PartMapping.ToPart(source.Main),
             };
+        }
+
+        /// <summary>Sets the properties of <paramref name="destination"/> from <paramref name="source"/>.</summary>
+        public static void ToItem(this global::Old.ItemDto source, global::Old.Item destination)
+        {
+            destination.Name = source.Name;
+            destination.Tags = source.Tags is null ? null : new global::System.Collections.Generic.List<string>(source.Tags);
+            destination.Parts = source.Parts is null ? null : MapCollection2(source.Parts);
+            destination.Main = source.Main is null ? null : global::Old.PartMapping.ToPart(source.Main);
         }
 
         /// <summary>Creates a <see cref="global::Old.ItemDto"/> from each item of <paramref name="source"/>, in order.</summary>
@@ -229,6 +247,12 @@ namespace Old
             {
                 Size = source.Size,
             };
+        }
+
+        /// <summary>Sets the properties of <paramref name="destination"/> from <paramref name="source"/>.</summary>
+        public static void ToPart(this global::Old.PartDto source, global::Old.Part destination)
+        {
+            destination.Size = source.Size;
         }
 
         /// <summary>Creates a <see cref="global::Old.PartDto"/> from each item of <paramref name="source"/>, in order.</summary>

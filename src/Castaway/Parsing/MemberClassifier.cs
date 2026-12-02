@@ -88,6 +88,7 @@ internal static class MemberClassifier
             var sameItems = SymbolEqualityComparer.Default.Equals(sourceItem, destinationItem);
             return Create(
                 request,
+                compilation,
                 location,
                 sameItems ? MemberKind.CopyCollection : MemberKind.NestedCollection,
                 sourceShape: sourceShape,
@@ -98,8 +99,8 @@ internal static class MemberClassifier
 
         var conversion = compilation.ClassifyConversion(from, to);
         return conversion.Exists && conversion.IsImplicit
-            ? Create(request, location, MemberKind.Direct)
-            : Create(request, location, MemberKind.Nested, sourceItem: from, destinationItem: to);
+            ? Create(request, compilation, location, MemberKind.Direct)
+            : Create(request, compilation, location, MemberKind.Nested, sourceItem: from, destinationItem: to);
     }
 
     /// <summary>A constructor argument with no value, which an error has already reported.</summary>
@@ -108,6 +109,7 @@ internal static class MemberClassifier
         SourceName: string.Empty,
         Kind: MemberKind.Missing,
         IsArgument: true,
+        CanUpdate: false,
         Converter: null,
         SourceShape: CollectionShape.None,
         DestinationShape: CollectionShape.None,
@@ -156,7 +158,7 @@ internal static class MemberClassifier
                 && compilation.ClassifyConversion(request.From.Type, method.Parameters[0].Type).IsImplicit
                 && compilation.ClassifyConversion(method.ReturnType, request.ToValueType).IsImplicit)
             {
-                return Create(request, location, MemberKind.Converter, converter: TypeFacts.NonNullCodeName(converter.Type!) + "." + method.Name);
+                return Create(request, compilation, location, MemberKind.Converter, converter: TypeFacts.NonNullCodeName(converter.Type!) + "." + method.Name);
             }
         }
 
@@ -173,6 +175,7 @@ internal static class MemberClassifier
 
     private static MemberMap Create(
         ConversionRequest request,
+        CSharpCompilation compilation,
         LocationInfo? location,
         MemberKind kind,
         string? converter = null,
@@ -189,6 +192,7 @@ internal static class MemberClassifier
             SourceName: request.SourcePath,
             Kind: kind,
             IsArgument: request.IsArgument,
+            CanUpdate: CanUpdate(request, compilation),
             Converter: converter,
             SourceShape: sourceShape,
             DestinationShape: destinationShape,
@@ -204,4 +208,15 @@ internal static class MemberClassifier
             Labels: labels,
             Location: location);
     }
+
+    /// <summary>
+    /// True when an existing object's property can take the value: a class's property with an accessible <c>set</c>
+    /// (not <c>init</c>), whose type is the type the value converts to. A constructor parameter can have a different
+    /// type from its property, and then the property isn't set.
+    /// </summary>
+    private static bool CanUpdate(ConversionRequest request, CSharpCompilation compilation) =>
+        request.ToType.IsReferenceType
+        && request.To is IPropertySymbol { SetMethod: { IsInitOnly: false } setter } property
+        && compilation.IsSymbolAccessibleWithin(setter, compilation.Assembly)
+        && SymbolEqualityComparer.IncludeNullability.Equals(property.Type, request.ToValueType);
 }

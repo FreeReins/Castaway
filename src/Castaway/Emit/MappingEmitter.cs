@@ -62,6 +62,7 @@ internal sealed class MappingEmitter
                 }
 
                 WriteMethod(planned);
+                WriteUpdateMethod(planned);
                 written.Add(planned);
             }
         }
@@ -110,6 +111,37 @@ internal sealed class MappingEmitter
     }
 
     /// <summary>
+    /// <c>ToB(this A source, B destination)</c>, which sets the properties of an existing <c>B</c>, such as an entity
+    /// that Entity Framework tracks. Properties set only through the constructor or <c>init</c> keep their values.
+    /// </summary>
+    private void WriteUpdateMethod(PlannedMethod planned)
+    {
+        var assignments = new List<string>();
+        foreach (var member in planned.UpdateMembers)
+        {
+            if (Value(member) is { } value)
+            {
+                assignments.Add($"destination.{member.DestinationName} = {value};");
+            }
+        }
+
+        if (assignments.Count == 0)
+        {
+            return;
+        }
+
+        code.Line();
+        code.Line($"/// <summary>Sets the properties of <paramref name=\"destination\"/> from <paramref name=\"source\"/>.</summary>");
+        code.Open($"public static void {planned.Name}(this {planned.From} source, {planned.To} destination)");
+        foreach (var assignment in assignments)
+        {
+            code.Line(assignment);
+        }
+
+        code.Close();
+    }
+
+    /// <summary>
     /// <c>ToBList(this IEnumerable&lt;A&gt;)</c>, which maps every item with <paramref name="planned"/>. It goes through the same
     /// helpers as a collection property, so a list or an array underneath is read directly and the result is sized
     /// from the count.
@@ -122,6 +154,7 @@ internal sealed class MappingEmitter
             SourceName: string.Empty,
             Kind: MemberKind.NestedCollection,
             IsArgument: false,
+            CanUpdate: false,
             Converter: null,
             SourceShape: CollectionShape.IEnumerable,
             DestinationShape: CollectionShape.List,

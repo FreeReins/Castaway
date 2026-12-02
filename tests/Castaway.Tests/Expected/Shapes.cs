@@ -19,6 +19,15 @@ public static class DogMapping
         };
     }
 
+    /// <summary>Sets the properties of <paramref name="destination"/> from <paramref name="source"/>.</summary>
+    public static void ToCard(this global::Dog source, global::Pet.Card destination)
+    {
+        destination.Name = source.Name;
+        destination.Age = source.Age;
+        destination.Weight = source.Weight;
+        destination.Owner = source.Owner;
+    }
+
     /// <summary>Creates a <see cref="global::Pet.Card"/> from each item of <paramref name="source"/>, in order.</summary>
     public static global::System.Collections.Generic.List<global::Pet.Card> ToCardList(this global::System.Collections.Generic.IEnumerable<global::Dog> source)
     {

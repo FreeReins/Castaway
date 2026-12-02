@@ -40,6 +40,18 @@ namespace Shop
             };
         }
 
+        /// <summary>Sets the properties of <paramref name="destination"/> from <paramref name="source"/>.</summary>
+        public static void ToCustomerEntity(this global::Shop.Customer source, global::Shop.CustomerEntity destination)
+        {
+            destination.Id = source.Id;
+            destination.Name = source.Name;
+            destination.Email = source.Email;
+            destination.Balance = source.Balance;
+            destination.Created = source.Created;
+            destination.Status = source.Status;
+            destination.Token = source.Token;
+        }
+
         /// <summary>Creates a <see cref="global::Shop.Customer"/> from each item of <paramref name="source"/>, in order.</summary>
         public static global::System.Collections.Generic.List<global::Shop.Customer> ToCustomerList(this global::System.Collections.Generic.IEnumerable<global::Shop.CustomerEntity> source)
         {

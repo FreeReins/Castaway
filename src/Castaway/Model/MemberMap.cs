@@ -5,6 +5,10 @@ namespace Castaway.Model;
 /// <param name="SourceName">The property read, or the dotted path of a flattened value (<c>Customer.Name</c>).</param>
 /// <param name="Kind">How the value is converted.</param>
 /// <param name="IsArgument">True when the value is passed to the constructor rather than set in the initializer.</param>
+/// <param name="CanUpdate">
+/// True when the value can also be set on an existing object: the destination is a property of a class, with a
+/// <c>set</c> accessor (not <c>init</c>), of the type the value converts to.
+/// </param>
 /// <param name="Converter">For <see cref="MemberKind.Converter"/>: the qualified static method.</param>
 /// <param name="SourceShape">For collections: the kind of collection read.</param>
 /// <param name="DestinationShape">For collections: the kind of collection written.</param>
@@ -27,6 +31,7 @@ internal sealed record MemberMap(
     string SourceName,
     MemberKind Kind,
     bool IsArgument,
+    bool CanUpdate,
     string? Converter,
     CollectionShape SourceShape,
     CollectionShape DestinationShape,

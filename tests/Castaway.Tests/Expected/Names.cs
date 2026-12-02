@@ -18,6 +18,12 @@ namespace Names
             };
         }
 
+        /// <summary>Sets the properties of <paramref name="destination"/> from <paramref name="source"/>.</summary>
+        public static void Publish(this global::Names.NoteEntity source, global::Names.Note destination)
+        {
+            destination.Text = source.Text;
+        }
+
         /// <summary>Creates a <see cref="global::Names.NoteEntity"/> from <paramref name="source"/>.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static global::Names.NoteEntity Unpublish(this global::Names.Note source)
@@ -26,6 +32,12 @@ namespace Names
             {
                 Text = source.Text,
             };
+        }
+
+        /// <summary>Sets the properties of <paramref name="destination"/> from <paramref name="source"/>.</summary>
+        public static void Unpublish(this global::Names.Note source, global::Names.NoteEntity destination)
+        {
+            destination.Text = source.Text;
         }
 
         /// <summary>Creates a <see cref="global::Names.Note"/> from each item of <paramref name="source"/>, in order.</summary>
@@ -189,6 +201,12 @@ namespace Names
             };
         }
 
+        /// <summary>Sets the properties of <paramref name="destination"/> from <paramref name="source"/>.</summary>
+        public static void ToEntity(this global::Names.Draft source, global::Names.Page destination)
+        {
+            destination.Title = source.Title;
+        }
+
         /// <summary>Creates a <see cref="global::Names.Page"/> from each item of <paramref name="source"/>, in order.</summary>
         public static global::System.Collections.Generic.List<global::Names.Page> ToEntityList(this global::System.Collections.Generic.IEnumerable<global::Names.Draft> source)
         {
@@ -279,6 +297,12 @@ namespace Names
             {
                 Title = source.Title,
             };
+        }
+
+        /// <summary>Sets the properties of <paramref name="destination"/> from <paramref name="source"/>.</summary>
+        public static void ToContract(this global::Names.Report source, global::Names.Summary destination)
+        {
+            destination.Title = source.Title;
         }
 
         /// <summary>Creates a <see cref="global::Names.Summary"/> from each item of <paramref name="source"/>, in order.</summary>
@@ -373,6 +397,12 @@ namespace Names
             };
         }
 
+        /// <summary>Sets the properties of <paramref name="destination"/> from <paramref name="source"/>.</summary>
+        public static void ToContract(this global::Names.TagEntity source, global::Names.Tag destination)
+        {
+            destination.Text = source.Text;
+        }
+
         /// <summary>Creates a <see cref="global::Names.TagEntity"/> from <paramref name="source"/>.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static global::Names.TagEntity ToEntity(this global::Names.Tag source)
@@ -381,6 +411,12 @@ namespace Names
             {
                 Text = source.Text,
             };
+        }
+
+        /// <summary>Sets the properties of <paramref name="destination"/> from <paramref name="source"/>.</summary>
+        public static void ToEntity(this global::Names.Tag source, global::Names.TagEntity destination)
+        {
+            destination.Text = source.Text;
         }
 
         /// <summary>Creates a <see cref="global::Names.Tag"/> from each item of <paramref name="source"/>, in order.</summary>

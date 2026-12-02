@@ -17,6 +17,7 @@ public class Product { /* ... */ }
 var dto = product.ToProductDto();   // generated at compile time
 var back = dto.ToProduct();         // and the way back, for free
 var dtos = products.ToProductDtoList();   // and for a whole list
+dto.ToProduct(product);             // or update an object you already have
 ```
 
 - ⚡ **As fast as hand-written code**, and [faster on nested lists](#performance): it beats Mapperly, Mapster and
@@ -74,6 +75,7 @@ Then call the generated extension methods:
 var product = entity.ToProduct();        // ProductEntity -> Product
 var back = product.ToProductEntity();    // Product -> ProductEntity
 var products = entities.ToProductList(); // any IEnumerable<ProductEntity> -> List<Product>
+product.ToProductEntity(entity);         // sets entity's properties from product, in place
 ```
 
 That's all. `ReviewEntity` gets its own `[MapsTo(typeof(Review))]`, and the generated code calls it for each
@@ -97,7 +99,15 @@ public static class ProductEntityMapping
         };
     }
 
+    public static void ToProduct(this ProductEntity source, Product destination)
+    {
+        destination.Id = source.Id;
+        destination.Name = source.Name;
+        destination.Reviews = MapCollection1(source.Reviews);
+    }
+
     public static ProductEntity ToProductEntity(this Product source) { /* the same, the other way */ }
+    public static void ToProductEntity(this Product source, ProductEntity destination) { /* the same */ }
 
     public static List<Product> ToProductList(this IEnumerable<ProductEntity> source)
     {
@@ -121,6 +131,7 @@ error CAST001: Product.Sku has no match on ProductEntity. Add it there, or mark 
 |---|---|
 | Method names | `To<Target>()` and `To<Source>()` by default. Per type: `[MapsTo(typeof(T), ToMethod = "ToContract", FromMethod = "ToEntity")]`. For the whole assembly: `[assembly: MapperDefaults(ToMethod = "...", FromMethod = "...")]` |
 | Whole collections | Every method has a `List` version: `entities.ToProductList()` takes any `IEnumerable<ProductEntity>` and returns a new `List<Product>`, in the same order. With custom names, `ToContract` gets `ToContractList` |
+| Updating an existing object | Every method has an overload that sets the properties of an object you already have, such as an entity Entity Framework tracks: `request.ToProductEntity(entity)`. It sets every property with a `set` accessor. Properties set only through the constructor or `init` keep their values, and structs and records of `init` properties get no overload. Nested objects and collections are replaced with new ones, as when creating |
 | One direction only | `[MapsTo(typeof(T), Direction = MapDirection.To)]` (or `MapDirection.From`) |
 | Same name, same type | `X = source.X`. Implicit conversions (`int` to `long`, a class to its base) work too |
 | Collections of plain values | Copied, never shared. Reads any `IEnumerable<T>`; writes `T[]`, `List<T>`, `IList<T>`, `ICollection<T>`, `IEnumerable<T>`, `IReadOnlyList<T>`, `IReadOnlyCollection<T>`, `HashSet<T>`, `ISet<T>` |
@@ -276,6 +287,7 @@ Yes. Castaway maps plain C# classes, so it works anywhere they do. It doesn't ge
 | `.ReverseMap()` | A second method | Both ways by default; `Direction` for one |
 | `mapper.Map<Product>(entity)` | `mapper.ToProduct(entity)` | `entity.ToProduct()` |
 | `mapper.Map<List<Product>>(entities)` | A method returning a list | `entities.ToProductList()` |
+| `mapper.Map(dto, entity)` | A void method with a `[MappingTarget]` parameter | `dto.ToProductEntity(entity)` |
 | `ForMember(d => d.X, o => o.MapFrom(s => s.Y))` | `[MapProperty]` | `[MapFrom(nameof(Y))]` |
 | `ForMember(d => d.X, o => o.Ignore())` | `[MapperIgnoreTarget]`, `[MapperIgnoreSource]` | `[MapIgnore]` |
 | `ConvertUsing`, value converters | A method you write in the mapper | `[MapWith]` |
@@ -286,7 +298,8 @@ Yes. Castaway maps plain C# classes, so it works anywhere they do. It doesn't ge
 
 These aren't supported yet, most useful first:
 
-- Mapping into an existing object, for updating a tracked entity from a request
+- Updating nested objects and collections in place, rather than replacing them, so Entity Framework Core keeps
+  tracking the objects inside
 - `IQueryable` projections, so Entity Framework Core selects only the columns a DTO needs
 - Enums of different types, by name, and enums to and from `string`
 - Built-in conversions: values to `string`, parsing strings back, `DateTime` to `DateOnly`
