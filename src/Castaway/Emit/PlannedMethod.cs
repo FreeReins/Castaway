@@ -21,6 +21,13 @@ internal sealed record PlannedMethod(PairModel Pair, string Name, string From, s
     /// </summary>
     public string ListName => Name + "List";
 
+    /// <summary>The method that projects an <c>IQueryable</c>, such as <c>ProjectToProduct</c>.</summary>
+    public string ProjectName => "Project" + Name;
+
+    /// <summary>The types it maps between, as <see cref="MethodEntry"/> keys them.</summary>
+    public (string Source, string Destination) Keys =>
+        From == Pair.SourceName ? (Pair.SourceKey, Pair.TargetKey) : (Pair.TargetKey, Pair.SourceKey);
+
     /// <summary>
     /// The members an existing object can take, for the overload that updates one. It's written only when there's at
     /// least one, so a struct (which would be updated as a copy) or a record of <c>init</c> properties gets none.
@@ -40,6 +47,20 @@ internal sealed record PlannedMethod(PairModel Pair, string Name, string From, s
 
             return result;
         }
+    }
+
+    /// <summary>True when a method filling <paramref name="members"/> gets an overload that updates an existing object.</summary>
+    public static bool Updates(EquatableArray<MemberMap> members)
+    {
+        foreach (var member in members)
+        {
+            if (member.CanUpdate)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public static List<PlannedMethod> For(MappingModel model, GeneratorOptions options)

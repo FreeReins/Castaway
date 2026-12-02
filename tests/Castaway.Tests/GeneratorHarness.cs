@@ -18,6 +18,16 @@ internal static class GeneratorHarness
     private static readonly MetadataReference[] NetStandardReferences =
         [MetadataReference.CreateFromFile(Path.Combine(AppContext.BaseDirectory, "refs", "netstandard.dll"))];
 
+    /// <summary>
+    /// The warnings the .NET SDK turns off in every project: a library built for an older framework referencing
+    /// older versions of framework assemblies, as Entity Framework's SQLite provider does.
+    /// </summary>
+    private static readonly Dictionary<string, ReportDiagnostic> SdkSuppressions = new()
+    {
+        ["CS1701"] = ReportDiagnostic.Suppress,
+        ["CS1702"] = ReportDiagnostic.Suppress,
+    };
+
     public static GeneratorRun Run(string source, LanguageVersion language = LanguageVersion.Latest, bool netStandard = false)
     {
         var compilation = Compilation(source, language, netStandard);
@@ -35,7 +45,8 @@ internal static class GeneratorHarness
             "TestAssembly" + Guid.NewGuid().ToString("N"),
             [CSharpSyntaxTree.ParseText(source, options, path: "Input.cs")],
             netStandard ? NetStandardReferences : NetReferences,
-            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: nullable));
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: nullable)
+                .WithSpecificDiagnosticOptions(SdkSuppressions));
     }
 
     public static GeneratorDriver Driver(LanguageVersion language = LanguageVersion.Latest) =>

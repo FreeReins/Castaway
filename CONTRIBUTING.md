@@ -22,13 +22,15 @@ src/Castaway/
   Model/                 equatable records passed between pipeline steps (no symbols, so steps cache)
   Parsing/               symbols to models: PropertyLinker pairs properties, MemberClassifier decides how each is filled
   Emit/                  models to code: MappingEmitter writes a class, CollectionHelpers writes the item loops,
-                         MappingChecks reports what the code leaves out
+                         UpdateWriter updates nested objects in place, ProjectionWriter writes IQueryable
+                         projections, MappingChecks reports what the code leaves out
 ```
 
 Reading happens once per class with `[MapsTo]`. Each model then feeds two outputs:
 
 - **Code.** The model without source locations (`MappingModel.ForEmit`), plus only the methods it calls from other
-  mappings (`MethodTable.Slice` of the table every model contributes to). Adding a line above a class, or changing
+  mappings, and the ones those call in turn, which projections write inline (`MethodTable.Slice` of the table every
+  model contributes to). Adding a line above a class, or changing
   a mapping this one doesn't call, leaves the input equal, so the file isn't written again.
 - **Diagnostics.** The model with locations, checked by `MappingChecks`. This reruns when lines move, but it's
   cheap and writes no code.

@@ -9,6 +9,8 @@
     <PackageVersion Include="StyleCop.Analyzers" Version="1.3.180" />
     <PackageVersion Include="TUnit" Version="1.90.2" />
     <PackageVersion Include="Microsoft.Testing.Extensions.CodeCoverage" Version="18.12.0" />
+    <!-- Tests only: projections are translated to SQL by a real Entity Framework Core provider. -->
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15" />
     <!-- Benchmarks only: the mappers Castaway is compared with. AutoMapper isn't one of them: from 15.0 it's
          commercially licensed, and every earlier (MIT) version has open security advisories. -->
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />

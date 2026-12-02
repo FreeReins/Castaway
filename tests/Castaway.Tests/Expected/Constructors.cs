@@ -53,6 +53,48 @@ namespace Shop
             return MapCollection3(source);
         }
 
+        /// <summary>
+        /// Selects a <see cref="global::Shop.AddressDto"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Shop.AddressDto> ProjectToAddressDto(this global::System.Linq.IQueryable<global::Shop.Address> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection1);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Shop.Address, global::Shop.AddressDto>> Projection1 =
+            source => new global::Shop.AddressDto(
+                source.Street,
+                source.City);
+
+        /// <summary>
+        /// Selects a <see cref="global::Shop.Address"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Shop.Address> ProjectToAddress(this global::System.Linq.IQueryable<global::Shop.AddressDto> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection2);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Shop.AddressDto, global::Shop.Address>> Projection2 =
+            source => new global::Shop.Address(
+                source.Street,
+                source.City);
+
+        /// <summary>
+        /// Selects a <see cref="global::Shop.AddressLabel"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Shop.AddressLabel> ProjectToAddressLabel(this global::System.Linq.IQueryable<global::Shop.Address> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection3);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Shop.Address, global::Shop.AddressLabel>> Projection3 =
+            source => new global::Shop.AddressLabel(
+                source.Street,
+                source.City);
+
         private static global::System.Collections.Generic.List<global::Shop.AddressDto> MapCollection1(global::System.Collections.Generic.IEnumerable<global::Shop.Address> source)
         {
             if (source is global::System.Collections.Generic.List<global::Shop.Address> list)
@@ -294,6 +336,36 @@ namespace Shop
             return MapCollection2(source);
         }
 
+        /// <summary>
+        /// Selects a <see cref="global::Shop.LineDto"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Shop.LineDto> ProjectToLineDto(this global::System.Linq.IQueryable<global::Shop.Line> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection1);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Shop.Line, global::Shop.LineDto>> Projection1 =
+            source => new global::Shop.LineDto(
+                source.Sku,
+                source.Quantity);
+
+        /// <summary>
+        /// Selects a <see cref="global::Shop.Line"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Shop.Line> ProjectToLine(this global::System.Linq.IQueryable<global::Shop.LineDto> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection2);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Shop.LineDto, global::Shop.Line>> Projection2 =
+            source => new global::Shop.Line
+            {
+                Sku = source.Sku,
+                Quantity = source.Quantity,
+            };
+
         private static global::System.Collections.Generic.List<global::Shop.LineDto> MapCollection1(global::System.Collections.Generic.IEnumerable<global::Shop.Line> source)
         {
             if (source is global::System.Collections.Generic.List<global::Shop.Line> list)
@@ -472,8 +544,22 @@ namespace Shop
         {
             destination.Customer = source.Buyer;
             destination.Id = source.Id;
-            destination.Main = global::Shop.LineMapping.ToLine(source.Main);
-            destination.Lines = MapCollection2(source.Lines);
+            if (destination.Main is null)
+            {
+                destination.Main = global::Shop.LineMapping.ToLine(source.Main);
+            }
+            else
+            {
+                global::Shop.LineMapping.ToLine(source.Main, destination.Main);
+            }
+            if (destination.Lines is null)
+            {
+                destination.Lines = MapCollection2(source.Lines);
+            }
+            else
+            {
+                UpdateCollection1(source.Lines, destination.Lines);
+            }
             destination.Tags = new global::System.Collections.Generic.List<string>(source.Tags);
             destination.Total = global::Shop.Money.FromCents(source.Total);
             destination.Address = global::Shop.AddressMapping.ToAddress(source.Address);
@@ -491,6 +577,66 @@ namespace Shop
         {
             return MapCollection6(source);
         }
+
+        /// <summary>
+        /// Selects a <see cref="global::Shop.OrderDto"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Shop.OrderDto> ProjectToOrderDto(this global::System.Linq.IQueryable<global::Shop.Order> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection1);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Shop.Order, global::Shop.OrderDto>> Projection1 =
+            source => new global::Shop.OrderDto(
+                source.Id,
+                source.Customer,
+                new global::Shop.LineDto(
+                    source.Main.Sku,
+                    source.Main.Quantity),
+                global::System.Linq.Enumerable.ToArray<global::Shop.LineDto>(global::System.Linq.Enumerable.Select<global::Shop.Line, global::Shop.LineDto>(source.Lines, item1 => new global::Shop.LineDto(
+                    item1.Sku,
+                    item1.Quantity))),
+                global::System.Linq.Enumerable.ToArray<string>(source.Tags),
+                global::Shop.Money.ToCents(source.Total),
+                new global::Shop.AddressDto(
+                    source.Address.Street,
+                    source.Address.City))
+            {
+                Note = source.Note,
+            };
+
+        /// <summary>
+        /// Selects a <see cref="global::Shop.Order"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Shop.Order> ProjectToOrder(this global::System.Linq.IQueryable<global::Shop.OrderDto> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection2);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Shop.OrderDto, global::Shop.Order>> Projection2 =
+            source => new global::Shop.Order
+            {
+                Customer = source.Buyer,
+                Id = source.Id,
+                Main = new global::Shop.Line
+                {
+                    Sku = source.Main.Sku,
+                    Quantity = source.Main.Quantity,
+                },
+                Lines = global::System.Linq.Enumerable.ToList<global::Shop.Line>(global::System.Linq.Enumerable.Select<global::Shop.LineDto, global::Shop.Line>(source.Lines, item1 => new global::Shop.Line
+                {
+                    Sku = item1.Sku,
+                    Quantity = item1.Quantity,
+                })),
+                Tags = global::System.Linq.Enumerable.ToList<string>(source.Tags),
+                Total = global::Shop.Money.FromCents(source.Total),
+                Address = new global::Shop.Address(
+                    source.Address.Street,
+                    source.Address.City),
+                Note = source.Note,
+            };
 
         private static global::Shop.LineDto[] MapCollection1(global::System.Collections.Generic.List<global::Shop.Line> source)
         {
@@ -685,6 +831,37 @@ namespace Shop
             }
             return result;
         }
+
+        private static void UpdateCollection1(global::System.Collections.Generic.IReadOnlyList<global::Shop.LineDto> source, global::System.Collections.Generic.IList<global::Shop.Line> destination)
+        {
+            var i = 0;
+            foreach (var item in source)
+            {
+                if (i < destination.Count)
+                {
+                    var existing = destination[i];
+                    if (existing is null)
+                    {
+                        destination[i] = global::Shop.LineMapping.ToLine(item);
+                    }
+                    else
+                    {
+                        global::Shop.LineMapping.ToLine(item, existing);
+                    }
+                }
+                else
+                {
+                    destination.Add(global::Shop.LineMapping.ToLine(item));
+                }
+
+                i++;
+            }
+
+            while (destination.Count > i)
+            {
+                destination.RemoveAt(destination.Count - 1);
+            }
+        }
     }
 }
 
@@ -728,6 +905,34 @@ namespace Shop
         {
             return MapCollection2(source);
         }
+
+        /// <summary>
+        /// Selects a <see cref="global::Shop.PointDto"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Shop.PointDto> ProjectToPointDto(this global::System.Linq.IQueryable<global::Shop.Point> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection1);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Shop.Point, global::Shop.PointDto>> Projection1 =
+            source => new global::Shop.PointDto(
+                source.X,
+                source.Y);
+
+        /// <summary>
+        /// Selects a <see cref="global::Shop.Point"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Shop.Point> ProjectToPoint(this global::System.Linq.IQueryable<global::Shop.PointDto> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection2);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Shop.PointDto, global::Shop.Point>> Projection2 =
+            source => new global::Shop.Point(
+                source.X,
+                source.Y);
 
         private static global::System.Collections.Generic.List<global::Shop.PointDto> MapCollection1(global::System.Collections.Generic.IEnumerable<global::Shop.Point> source)
         {

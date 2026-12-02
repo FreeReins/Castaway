@@ -8,14 +8,14 @@ namespace Castaway.Emit;
 /// </summary>
 internal sealed class MethodTable
 {
-    private readonly Dictionary<(string Source, string Destination), string> methods = new();
+    private readonly Dictionary<(string Source, string Destination), MethodEntry> methods = new();
 
     /// <summary>Builds the table. A later entry for the same two types replaces an earlier one.</summary>
     public MethodTable(EquatableArray<MethodEntry> entries)
     {
         foreach (var entry in entries)
         {
-            methods[(entry.SourceKey, entry.DestinationKey)] = entry.Method;
+            methods[(entry.SourceKey, entry.DestinationKey)] = entry;
         }
     }
 
@@ -31,12 +31,16 @@ internal sealed class MethodTable
         {
             if (pair.EmitTo)
             {
-                entries.Add(new MethodEntry(pair.SourceKey, pair.TargetKey, mapping.QualifiedClassName + "." + ToName(pair, options)));
+                var method = mapping.QualifiedClassName + "." + ToName(pair, options);
+                entries.Add(new MethodEntry(
+                    pair.SourceKey, pair.TargetKey, method, PlannedMethod.Updates(pair.ToMembers), pair.ToKey, pair.TargetName, pair.ToMembers));
             }
 
             if (pair.EmitFrom)
             {
-                entries.Add(new MethodEntry(pair.TargetKey, pair.SourceKey, mapping.QualifiedClassName + "." + FromName(pair, options)));
+                var method = mapping.QualifiedClassName + "." + FromName(pair, options);
+                entries.Add(new MethodEntry(
+                    pair.TargetKey, pair.SourceKey, method, PlannedMethod.Updates(pair.FromMembers), pair.FromKey, pair.SourceName, pair.FromMembers));
             }
         }
 
@@ -55,7 +59,10 @@ internal sealed class MethodTable
         return new EquatableArray<MethodEntry>([.. all]);
     }
 
-    /// <summary>The entries of <paramref name="all"/> that <paramref name="mapping"/> looks up, in their order.</summary>
+    /// <summary>
+    /// The entries of <paramref name="all"/> that <paramref name="mapping"/> looks up, in their order: the methods it
+    /// calls, and the ones those call in turn, which its projections write inline.
+    /// </summary>
     public static EquatableArray<MethodEntry> Slice(MappingModel mapping, EquatableArray<MethodEntry> all)
     {
         var wanted = new HashSet<(string?, string?)>();
@@ -63,6 +70,20 @@ internal sealed class MethodTable
         {
             AddWanted(wanted, pair.ToMembers);
             AddWanted(wanted, pair.FromMembers);
+        }
+
+        // Each pass adds what the entries found so far call, until nothing new turns up.
+        var count = -1;
+        while (count != wanted.Count)
+        {
+            count = wanted.Count;
+            foreach (var entry in all)
+            {
+                if (wanted.Contains((entry.SourceKey, entry.DestinationKey)))
+                {
+                    AddWanted(wanted, entry.Members);
+                }
+            }
         }
 
         var slice = new List<MethodEntry>();
@@ -80,8 +101,10 @@ internal sealed class MethodTable
     /// <summary>True for members filled by calling another mapping's method.</summary>
     public static bool NeedsMethod(MemberMap member) => member.Kind is MemberKind.Nested or MemberKind.NestedCollection;
 
-    public string? Find(string? source, string? destination) =>
-        source is not null && destination is not null && methods.TryGetValue((source, destination), out var method) ? method : null;
+    public string? Find(string? source, string? destination) => Entry(source, destination)?.Method;
+
+    public MethodEntry? Entry(string? source, string? destination) =>
+        source is not null && destination is not null && methods.TryGetValue((source, destination), out var entry) ? entry : null;
 
     private static void AddWanted(HashSet<(string?, string?)> wanted, EquatableArray<MemberMap> members)
     {

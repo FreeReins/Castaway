@@ -64,6 +64,42 @@ namespace Recipes
             return MapCollection2(source);
         }
 
+        /// <summary>
+        /// Selects a <see cref="global::Recipes.Recipe"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Recipes.Recipe> ProjectToRecipe(this global::System.Linq.IQueryable<global::Recipes.RecipeEntity> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection1);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Recipes.RecipeEntity, global::Recipes.Recipe>> Projection1 =
+            source => new global::Recipes.Recipe
+            {
+                Title = source.Name,
+                Id = source.Id,
+                Tags = global::Recipes.Converters.Split(source.Tags),
+                Steps = global::Recipes.Converters.Sorted(source.Steps),
+            };
+
+        /// <summary>
+        /// Selects a <see cref="global::Recipes.RecipeEntity"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Recipes.RecipeEntity> ProjectToRecipeEntity(this global::System.Linq.IQueryable<global::Recipes.Recipe> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection2);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Recipes.Recipe, global::Recipes.RecipeEntity>> Projection2 =
+            source => new global::Recipes.RecipeEntity
+            {
+                Name = source.Title,
+                Id = source.Id,
+                Tags = global::Recipes.Converters.Join(source.Tags),
+                Steps = global::Recipes.Converters.Same(source.Steps),
+            };
+
         private static global::System.Collections.Generic.List<global::Recipes.Recipe> MapCollection1(global::System.Collections.Generic.IEnumerable<global::Recipes.RecipeEntity> source)
         {
             if (source is global::System.Collections.Generic.List<global::Recipes.RecipeEntity> list)

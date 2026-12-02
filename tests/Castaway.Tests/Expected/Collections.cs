@@ -80,6 +80,50 @@ namespace Lists
             return MapCollection2(source);
         }
 
+        /// <summary>
+        /// Selects a <see cref="global::Lists.Bag"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Lists.Bag> ProjectToBag(this global::System.Linq.IQueryable<global::Lists.BagEntity> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection1);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Lists.BagEntity, global::Lists.Bag>> Projection1 =
+            source => new global::Lists.Bag
+            {
+                Words = global::System.Linq.Enumerable.ToList<string>(source.Words),
+                Numbers = global::System.Linq.Enumerable.ToArray<int>(source.Numbers),
+                Longs = global::System.Linq.Enumerable.ToArray<long>(source.Longs),
+                ToArray = global::System.Linq.Enumerable.ToArray<int>(source.ToArray),
+                Set = new global::System.Collections.Generic.HashSet<string>(source.Set),
+                Lazy = global::System.Linq.Enumerable.ToArray<double>(source.Lazy),
+                Maybe = source.Maybe == null ? null : global::System.Linq.Enumerable.ToList<string>(source.Maybe),
+                Holes = global::System.Linq.Enumerable.ToList<string?>(source.Holes),
+            };
+
+        /// <summary>
+        /// Selects a <see cref="global::Lists.BagEntity"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Lists.BagEntity> ProjectToBagEntity(this global::System.Linq.IQueryable<global::Lists.Bag> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection2);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Lists.Bag, global::Lists.BagEntity>> Projection2 =
+            source => new global::Lists.BagEntity
+            {
+                Words = global::System.Linq.Enumerable.ToList<string>(source.Words),
+                Numbers = global::System.Linq.Enumerable.ToArray<int>(source.Numbers),
+                Longs = global::System.Linq.Enumerable.ToArray<long>(source.Longs),
+                ToArray = global::System.Linq.Enumerable.ToList<int>(source.ToArray),
+                Set = new global::System.Collections.Generic.HashSet<string>(source.Set),
+                Lazy = global::System.Linq.Enumerable.ToArray<double>(source.Lazy),
+                Maybe = source.Maybe == null ? null : global::System.Linq.Enumerable.ToList<string>(source.Maybe),
+                Holes = global::System.Linq.Enumerable.ToList<string?>(source.Holes),
+            };
+
         private static global::System.Collections.Generic.List<global::Lists.Bag> MapCollection1(global::System.Collections.Generic.IEnumerable<global::Lists.BagEntity> source)
         {
             if (source is global::System.Collections.Generic.List<global::Lists.BagEntity> list)

@@ -18,6 +18,7 @@ var dto = product.ToProductDto();   // generated at compile time
 var back = dto.ToProduct();         // and the way back, for free
 var dtos = products.ToProductDtoList();   // and for a whole list
 dto.ToProduct(product);             // or update an object you already have
+var rows = db.Products.ProjectToProductDto();   // or select in the database query itself
 ```
 
 - ⚡ **As fast as hand-written code**, and [faster on nested lists](#performance): it beats Mapperly, Mapster and
@@ -76,6 +77,7 @@ var product = entity.ToProduct();        // ProductEntity -> Product
 var back = product.ToProductEntity();    // Product -> ProductEntity
 var products = entities.ToProductList(); // any IEnumerable<ProductEntity> -> List<Product>
 product.ToProductEntity(entity);         // sets entity's properties from product, in place
+var query = db.ProductEntities.ProjectToProduct(); // an IQueryable<Product>: the database reads only what Product needs
 ```
 
 That's all. `ReviewEntity` gets its own `[MapsTo(typeof(Review))]`, and the generated code calls it for each
@@ -103,7 +105,14 @@ public static class ProductEntityMapping
     {
         destination.Id = source.Id;
         destination.Name = source.Name;
-        destination.Reviews = MapCollection1(source.Reviews);
+        if (destination.Reviews is null)
+        {
+            destination.Reviews = MapCollection1(source.Reviews);
+        }
+        else
+        {
+            UpdateCollection1(source.Reviews, destination.Reviews); // updates the reviews it has, matched by key
+        }
     }
 
     public static ProductEntity ToProductEntity(this Product source) { /* the same, the other way */ }
@@ -115,6 +124,21 @@ public static class ProductEntityMapping
     }
 
     public static List<ProductEntity> ToProductEntityList(this IEnumerable<Product> source) { /* the same */ }
+
+    public static IQueryable<Product> ProjectToProduct(this IQueryable<ProductEntity> source)
+    {
+        return Queryable.Select(source, Projection1);
+    }
+
+    private static readonly Expression<Func<ProductEntity, Product>> Projection1 =
+        source => new Product
+        {
+            Id = source.Id,
+            Name = source.Name,
+            Reviews = Enumerable.ToList(Enumerable.Select(source.Reviews, item1 => new Review { /* ... */ })),
+        };
+
+    public static IQueryable<ProductEntity> ProjectToProductEntity(this IQueryable<Product> source) { /* the same */ }
 }
 ```
 
@@ -131,7 +155,9 @@ error CAST001: Product.Sku has no match on ProductEntity. Add it there, or mark 
 |---|---|
 | Method names | `To<Target>()` and `To<Source>()` by default. Per type: `[MapsTo(typeof(T), ToMethod = "ToContract", FromMethod = "ToEntity")]`. For the whole assembly: `[assembly: MapperDefaults(ToMethod = "...", FromMethod = "...")]` |
 | Whole collections | Every method has a `List` version: `entities.ToProductList()` takes any `IEnumerable<ProductEntity>` and returns a new `List<Product>`, in the same order. With custom names, `ToContract` gets `ToContractList` |
-| Updating an existing object | Every method has an overload that sets the properties of an object you already have, such as an entity Entity Framework tracks: `request.ToProductEntity(entity)`. It sets every property with a `set` accessor. Properties set only through the constructor or `init` keep their values, and structs and records of `init` properties get no overload. Nested objects and collections are replaced with new ones, as when creating |
+| Updating an existing object | Every method has an overload that sets the properties of an object you already have, such as an entity Entity Framework tracks: `request.ToProductEntity(entity)`. It sets every property with a `set` accessor. Properties set only through the constructor or `init` keep their values, and structs and records of `init` properties get no overload. Nested objects are updated in place, so Entity Framework keeps tracking them: see the next row |
+| Updating nested objects and collections in place | A nested object the destination already has is updated with its own overload, and created only when it's null. A collection of mapped objects (`List<T>`, `IList<T>`, `ICollection<T>`, `HashSet<T>`, `ISet<T>`) keeps its items: they're matched by key, the way Entity Framework Core finds one (the property with `[Key]`, otherwise `Id` or `<Type>Id`, inherited ones too). A matched item is updated, a new one is added and one the source no longer has is removed, so the context sees exactly what changed. With no key, a list's items are matched by position. Arrays, read-only collections and collections of plain values are replaced |
+| `IQueryable` projections | Every method has a `Project` version: `db.Products.ProjectToProductDto()` takes an `IQueryable<Product>` and selects a `ProductDto` inside the query, so Entity Framework Core reads only the columns the DTO needs, and joins what it flattens or nests. The selector is an expression tree written out in full: nested objects are created inline and collections become `Select(...).ToList()`. `[MapWith]` converters are called as they are, which Entity Framework runs on the rows it reads. A type that contains itself (`Node.Children`) gets no projection, since it would have to be written out forever. With custom names, `ToContract` gets `ProjectToContract` |
 | One direction only | `[MapsTo(typeof(T), Direction = MapDirection.To)]` (or `MapDirection.From`) |
 | Same name, same type | `X = source.X`. Implicit conversions (`int` to `long`, a class to its base) work too |
 | Collections of plain values | Copied, never shared. Reads any `IEnumerable<T>`; writes `T[]`, `List<T>`, `IList<T>`, `ICollection<T>`, `IEnumerable<T>`, `IReadOnlyList<T>`, `IReadOnlyCollection<T>`, `HashSet<T>`, `ISet<T>` |
@@ -257,7 +283,7 @@ diff after an upgrade), add this to the project file:
 ```
 
 Each class with `[MapsTo]` gets its own file. The generator is incremental: it rewrites a file only when that
-class, or a mapping it calls, changes, so it stays out of the way of the editor in large solutions.
+class, or a mapping it calls (directly or through another), changes, so it stays out of the way of the editor in large solutions.
 
 ## FAQ
 
@@ -276,8 +302,9 @@ The generated code is plain property assignments and loops, with no reflection, 
 to remove or for AOT to fail on.
 
 **Does it work with Entity Framework Core, ASP.NET Core, Blazor or MAUI?**
-Yes. Castaway maps plain C# classes, so it works anywhere they do. It doesn't generate `IQueryable` projections yet
-(see the [roadmap](#roadmap)).
+Yes. Castaway maps plain C# classes, so it works anywhere they do. For Entity Framework Core it also writes
+`IQueryable` projections (`db.Products.ProjectToProductDto()`), so a query reads only the columns a DTO needs, and
+update methods that keep the entities it tracks.
 
 **I'm coming from AutoMapper or Mapperly. What's the Castaway way?**
 
@@ -292,15 +319,12 @@ Yes. Castaway maps plain C# classes, so it works anywhere they do. It doesn't ge
 | `ForMember(d => d.X, o => o.Ignore())` | `[MapperIgnoreTarget]`, `[MapperIgnoreSource]` | `[MapIgnore]` |
 | `ConvertUsing`, value converters | A method you write in the mapper | `[MapWith]` |
 | `AssertConfigurationIsValid()` | Warnings for unmapped properties | Build errors ([diagnostics](#diagnostics)) |
-| `ProjectTo<Product>()` | An `IQueryable` method | Not yet ([roadmap](#roadmap)) |
+| `ProjectTo<Product>()` | An `IQueryable` method | `query.ProjectToProduct()` |
 
 ## Roadmap
 
 These aren't supported yet, most useful first:
 
-- Updating nested objects and collections in place, rather than replacing them, so Entity Framework Core keeps
-  tracking the objects inside
-- `IQueryable` projections, so Entity Framework Core selects only the columns a DTO needs
 - Enums of different types, by name, and enums to and from `string`
 - Built-in conversions: values to `string`, parsing strings back, `DateTime` to `DateOnly`
 - Nullable values into plain ones (`int?` to `int`), with a check like [CAST004](#diagnostics) for reference types

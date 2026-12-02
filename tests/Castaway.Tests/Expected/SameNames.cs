@@ -64,6 +64,48 @@ namespace Shop
             return MapCollection2(source);
         }
 
+        /// <summary>
+        /// Selects a <see cref="global::Shop.Customer"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Shop.Customer> ProjectToCustomer(this global::System.Linq.IQueryable<global::Shop.CustomerEntity> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection1);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Shop.CustomerEntity, global::Shop.Customer>> Projection1 =
+            source => new global::Shop.Customer
+            {
+                Id = source.Id,
+                Name = source.Name,
+                Email = source.Email,
+                Balance = source.Balance,
+                Created = source.Created,
+                Status = source.Status,
+                Token = source.Token,
+            };
+
+        /// <summary>
+        /// Selects a <see cref="global::Shop.CustomerEntity"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Shop.CustomerEntity> ProjectToCustomerEntity(this global::System.Linq.IQueryable<global::Shop.Customer> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection2);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Shop.Customer, global::Shop.CustomerEntity>> Projection2 =
+            source => new global::Shop.CustomerEntity
+            {
+                Id = source.Id,
+                Name = source.Name,
+                Email = source.Email,
+                Balance = source.Balance,
+                Created = source.Created,
+                Status = source.Status,
+                Token = source.Token,
+            };
+
         private static global::System.Collections.Generic.List<global::Shop.Customer> MapCollection1(global::System.Collections.Generic.IEnumerable<global::Shop.CustomerEntity> source)
         {
             if (source is global::System.Collections.Generic.List<global::Shop.CustomerEntity> list)

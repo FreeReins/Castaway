@@ -22,3 +22,7 @@ Console.WriteLine(back.Tags == entity.Tags && back.UnitPrice == entity.UnitPrice
 product.Name = "Teapot, large";
 product.ToProductEntity(entity);
 Console.WriteLine($"Entity updated in place: {entity.Name}.");
+
+// With Entity Framework Core this would be db.Products: the query reads only the columns Product needs.
+var cheap = new[] { entity }.AsQueryable().Where(e => e.UnitPrice < 30m).ProjectToProduct().ToList();
+Console.WriteLine($"{cheap.Count} product(s) projected in the query.");

@@ -52,6 +52,36 @@ namespace Names
             return MapCollection2(source);
         }
 
+        /// <summary>
+        /// Selects a <see cref="global::Names.Note"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Names.Note> ProjectPublish(this global::System.Linq.IQueryable<global::Names.NoteEntity> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection1);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Names.NoteEntity, global::Names.Note>> Projection1 =
+            source => new global::Names.Note
+            {
+                Text = source.Text,
+            };
+
+        /// <summary>
+        /// Selects a <see cref="global::Names.NoteEntity"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Names.NoteEntity> ProjectUnpublish(this global::System.Linq.IQueryable<global::Names.Note> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection2);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Names.Note, global::Names.NoteEntity>> Projection2 =
+            source => new global::Names.NoteEntity
+            {
+                Text = source.Text,
+            };
+
         private static global::System.Collections.Generic.List<global::Names.Note> MapCollection1(global::System.Collections.Generic.IEnumerable<global::Names.NoteEntity> source)
         {
             if (source is global::System.Collections.Generic.List<global::Names.NoteEntity> list)
@@ -213,6 +243,21 @@ namespace Names
             return MapCollection1(source);
         }
 
+        /// <summary>
+        /// Selects a <see cref="global::Names.Page"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Names.Page> ProjectToEntity(this global::System.Linq.IQueryable<global::Names.Draft> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection1);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Names.Draft, global::Names.Page>> Projection1 =
+            source => new global::Names.Page
+            {
+                Title = source.Title,
+            };
+
         private static global::System.Collections.Generic.List<global::Names.Page> MapCollection1(global::System.Collections.Generic.IEnumerable<global::Names.Draft> source)
         {
             if (source is global::System.Collections.Generic.List<global::Names.Draft> list)
@@ -310,6 +355,21 @@ namespace Names
         {
             return MapCollection1(source);
         }
+
+        /// <summary>
+        /// Selects a <see cref="global::Names.Summary"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Names.Summary> ProjectToContract(this global::System.Linq.IQueryable<global::Names.Report> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection1);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Names.Report, global::Names.Summary>> Projection1 =
+            source => new global::Names.Summary
+            {
+                Title = source.Title,
+            };
 
         private static global::System.Collections.Generic.List<global::Names.Summary> MapCollection1(global::System.Collections.Generic.IEnumerable<global::Names.Report> source)
         {
@@ -430,6 +490,36 @@ namespace Names
         {
             return MapCollection2(source);
         }
+
+        /// <summary>
+        /// Selects a <see cref="global::Names.Tag"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Names.Tag> ProjectToContract(this global::System.Linq.IQueryable<global::Names.TagEntity> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection1);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Names.TagEntity, global::Names.Tag>> Projection1 =
+            source => new global::Names.Tag
+            {
+                Text = source.Text,
+            };
+
+        /// <summary>
+        /// Selects a <see cref="global::Names.TagEntity"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Names.TagEntity> ProjectToEntity(this global::System.Linq.IQueryable<global::Names.Tag> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection2);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Names.Tag, global::Names.TagEntity>> Projection2 =
+            source => new global::Names.TagEntity
+            {
+                Text = source.Text,
+            };
 
         private static global::System.Collections.Generic.List<global::Names.Tag> MapCollection1(global::System.Collections.Generic.IEnumerable<global::Names.TagEntity> source)
         {
