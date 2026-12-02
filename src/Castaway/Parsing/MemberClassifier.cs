@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.CSharp;
 
 namespace Castaway.Parsing;
 
-/// <summary>Decides how one destination property is filled, or reports why it can't be.</summary>
+/// <summary>Decides how one destination property or constructor argument is filled, or reports why it can't be.</summary>
 internal static class MemberClassifier
 {
     public static MemberMap? Classify(ConversionRequest request, CSharpCompilation compilation, LocationInfo? fallback, List<DiagnosticInfo> diagnostics)
@@ -18,7 +18,7 @@ internal static class MemberClassifier
         }
 
         var from = request.From.Type;
-        var to = request.To.Type;
+        var to = request.ToValueType;
         if (TypeFacts.LosesNull(from, to))
         {
             diagnostics.Add(DiagnosticInfo.Create(Diagnostics.NullableToNonNullable, location, request.FromLabel, request.ToLabel));
@@ -53,6 +53,25 @@ internal static class MemberClassifier
             : Create(request, location, MemberKind.Nested, sourceItem: from, destinationItem: to);
     }
 
+    /// <summary>A constructor argument with no value, which an error has already reported.</summary>
+    public static MemberMap Missing(IParameterSymbol parameter) => new(
+        DestinationName: parameter.Name,
+        SourceName: string.Empty,
+        Kind: MemberKind.Missing,
+        IsArgument: true,
+        Converter: null,
+        SourceShape: CollectionShape.None,
+        DestinationShape: CollectionShape.None,
+        SourceTypeName: null,
+        SourceItemKey: null,
+        SourceItemName: null,
+        DestinationItemKey: null,
+        DestinationItemName: null,
+        CheckNull: false,
+        CheckItemNull: false,
+        Labels: new MemberLabels(string.Empty, string.Empty, string.Empty, string.Empty),
+        Location: null);
+
     /// <summary>The property's own location in source, or <paramref name="fallback"/> when it's in metadata.</summary>
     public static LocationInfo? LocationOf(ISymbol symbol, LocationInfo? fallback)
     {
@@ -84,7 +103,7 @@ internal static class MemberClassifier
             if (member is IMethodSymbol { IsStatic: true, IsGenericMethod: false, ReturnsVoid: false, Parameters.Length: 1 } method
                 && compilation.IsSymbolAccessibleWithin(method, compilation.Assembly)
                 && compilation.ClassifyConversion(request.From.Type, method.Parameters[0].Type).IsImplicit
-                && compilation.ClassifyConversion(method.ReturnType, request.To.Type).IsImplicit)
+                && compilation.ClassifyConversion(method.ReturnType, request.ToValueType).IsImplicit)
             {
                 return Create(request, location, MemberKind.Converter, converter: TypeFacts.NonNullCodeName(converter.Type!) + "." + method.Name);
             }
@@ -97,7 +116,7 @@ internal static class MemberClassifier
             converter.Type?.Name ?? "?",
             methodName,
             TypeFacts.Display(request.From.Type),
-            TypeFacts.Display(request.To.Type)));
+            TypeFacts.Display(request.ToValueType)));
         return null;
     }
 
@@ -112,12 +131,13 @@ internal static class MemberClassifier
         ITypeSymbol? destinationItem = null)
     {
         var from = request.From.Type;
-        var to = request.To.Type;
+        var to = request.ToValueType;
         var labels = new MemberLabels(request.FromLabel, TypeFacts.Display(from), request.ToLabel, TypeFacts.Display(to));
         return new MemberMap(
             DestinationName: request.To.Name,
             SourceName: request.From.Name,
             Kind: kind,
+            IsArgument: request.IsArgument,
             Converter: converter,
             SourceShape: sourceShape,
             DestinationShape: destinationShape,

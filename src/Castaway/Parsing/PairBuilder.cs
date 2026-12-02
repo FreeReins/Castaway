@@ -5,7 +5,10 @@ using Microsoft.CodeAnalysis.CSharp;
 
 namespace Castaway.Parsing;
 
-/// <summary>Turns one <c>[MapsTo]</c> into a <see cref="PairModel"/>: links properties, then classifies each link.</summary>
+/// <summary>
+/// Turns one <c>[MapsTo]</c> into a <see cref="PairModel"/>: links properties, chooses the constructor each way,
+/// then classifies its arguments and the properties left for the initializer.
+/// </summary>
 internal static class PairBuilder
 {
     public static PairModel Build(
@@ -17,26 +20,19 @@ internal static class PairBuilder
     {
         var location = LocationInfo.From(attribute.ApplicationSyntaxReference?.GetSyntax().GetLocation());
         var direction = AttributeReader.Named(attribute, "Direction") as int? ?? 0;
-        var emitTo = direction != 2 && CheckCreatable(target, compilation, location, diagnostics);
-        var emitFrom = direction != 1 && CheckCreatable(source, compilation, location, diagnostics);
+        IMethodSymbol? toConstructor = null;
+        IMethodSymbol? fromConstructor = null;
+        var emitTo = direction != 2 && CheckCreatable(target, compilation, location, diagnostics, out toConstructor);
+        var emitFrom = direction != 1 && CheckCreatable(source, compilation, location, diagnostics, out fromConstructor);
 
-        var toMembers = new List<MemberMap>();
-        var fromMembers = new List<MemberMap>();
-        foreach (var link in PropertyLinker.Link(source, target, compilation, location, diagnostics))
+        var links = PropertyLinker.Link(source, target, compilation, location, diagnostics);
+        for (var i = 0; i < links.Count; i++)
         {
-            var converter = Converter(source, target, link, location, diagnostics);
-            if (emitTo && TypeFacts.CanRead(link.Source, compilation) && TypeFacts.CanWrite(link.Target, compilation))
-            {
-                var request = new ConversionRequest(source, link.Source, target, link.Target, converter, converter?.ToMethod);
-                Add(toMembers, MemberClassifier.Classify(request, compilation, location, diagnostics));
-            }
-
-            if (emitFrom && TypeFacts.CanRead(link.Target, compilation) && TypeFacts.CanWrite(link.Source, compilation))
-            {
-                var request = new ConversionRequest(target, link.Target, source, link.Source, converter, converter?.FromMethod);
-                Add(fromMembers, MemberClassifier.Classify(request, compilation, location, diagnostics));
-            }
+            links[i] = links[i] with { Converter = Converter(source, target, links[i], location, diagnostics) };
         }
+
+        var toMembers = emitTo ? Members(source, target, toConstructor, links, true, compilation, location, diagnostics) : [];
+        var fromMembers = emitFrom ? Members(target, source, fromConstructor, links, false, compilation, location, diagnostics) : [];
 
         return new PairModel(
             SourceName: TypeFacts.NonNullCodeName(source),
@@ -54,15 +50,74 @@ internal static class PairBuilder
             Location: location);
     }
 
-    private static bool CheckCreatable(INamedTypeSymbol type, Compilation compilation, LocationInfo? location, List<DiagnosticInfo> diagnostics)
+    /// <summary>
+    /// The members of one method: the constructor's arguments first, in order, then the properties the initializer
+    /// sets. A property the constructor fills isn't set again.
+    /// </summary>
+    private static List<MemberMap> Members(
+        INamedTypeSymbol fromType,
+        INamedTypeSymbol toType,
+        IMethodSymbol? constructor,
+        List<PropertyLink> links,
+        bool forward,
+        CSharpCompilation compilation,
+        LocationInfo? location,
+        List<DiagnosticInfo> diagnostics)
     {
-        if (TypeFacts.IsCreatable(type, compilation))
+        var members = new List<MemberMap>();
+        var filled = new HashSet<IPropertySymbol>(SymbolEqualityComparer.Default);
+        var arguments = ArgumentMatcher.Match(constructor, fromType, toType, links, forward, compilation, location, diagnostics, filled);
+        for (var i = 0; i < arguments.Count; i++)
         {
-            return true;
+            var argument = arguments[i] is { } request ? MemberClassifier.Classify(request, compilation, location, diagnostics) : null;
+            members.Add(argument ?? MemberClassifier.Missing(constructor!.Parameters[i]));
         }
 
-        diagnostics.Add(DiagnosticInfo.Create(Diagnostics.NotCreatable, location, type.Name));
-        return false;
+        foreach (var link in links)
+        {
+            var from = link.From(forward);
+            var to = link.To(forward);
+            if (!filled.Contains(to) && TypeFacts.CanRead(from, compilation) && TypeFacts.CanWrite(to, compilation))
+            {
+                var request = new ConversionRequest(fromType, from, toType, to, to.Type, link.Converter, link.ConverterMethod(forward), IsArgument: false);
+                if (MemberClassifier.Classify(request, compilation, location, diagnostics) is { } member)
+                {
+                    members.Add(member);
+                }
+            }
+        }
+
+        return members;
+    }
+
+    /// <summary>
+    /// True when the generated code can create <paramref name="type"/>. <paramref name="constructor"/> is the one it
+    /// calls with arguments, or null when an object initializer is enough.
+    /// </summary>
+    private static bool CheckCreatable(
+        INamedTypeSymbol type,
+        Compilation compilation,
+        LocationInfo? location,
+        List<DiagnosticInfo> diagnostics,
+        out IMethodSymbol? constructor)
+    {
+        constructor = null;
+        var found = TypeFacts.Constructors(type, compilation);
+        if (found is null)
+        {
+            diagnostics.Add(DiagnosticInfo.Create(Diagnostics.NotCreatable, location, type.Name));
+            return false;
+        }
+
+        if (found.Count > 1)
+        {
+            diagnostics.Add(DiagnosticInfo.Create(
+                Diagnostics.AmbiguousConstructor, location, type.Name, found.Count.ToString(), found[0].Parameters.Length.ToString()));
+            return false;
+        }
+
+        constructor = found.Count == 1 ? found[0] : null;
+        return true;
     }
 
     /// <summary>The <c>[MapWith]</c> on either property of the link. Having one on both is CAST011.</summary>
@@ -82,13 +137,5 @@ internal static class PairBuilder
         }
 
         return onSource ?? onTarget;
-    }
-
-    private static void Add(List<MemberMap> members, MemberMap? member)
-    {
-        if (member is not null)
-        {
-            members.Add(member);
-        }
     }
 }

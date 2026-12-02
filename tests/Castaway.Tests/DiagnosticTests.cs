@@ -198,14 +198,14 @@ public class DiagnosticTests
         }
         """,
         3,
-        "B needs a public or internal parameterless constructor, and can't be abstract, to be mapped to. Add one, or map only the other way with Direction.")]
+        "B needs a public or internal constructor, and can't be abstract, to be mapped to. Add one, or map only the other way with Direction.")]
     [Arguments(
         "CAST007",
         """
         [MapsTo(typeof(B))]
         public class A
         {
-            public A(int id) => Id = id;
+            private A(int id) => Id = id;
             public int Id { get; set; }
         }
 
@@ -215,7 +215,7 @@ public class DiagnosticTests
         }
         """,
         3,
-        "A needs a public or internal parameterless constructor, and can't be abstract, to be mapped to. Add one, or map only the other way with Direction.")]
+        "A needs a public or internal constructor, and can't be abstract, to be mapped to. Add one, or map only the other way with Direction.")]
     [Arguments(
         "CAST008",
         """
@@ -308,6 +308,72 @@ public class DiagnosticTests
         """,
         13,
         "A.Id and B.Id both have [MapWith]. Keep it on one of them.")]
+    [Arguments(
+        "CAST013",
+        """
+        [MapsTo(typeof(B))]
+        public class A
+        {
+            public int Id { get; set; }
+        }
+
+        public class B
+        {
+            public B(int id) => Id = id;
+            public B(long id) => Id = (int)id;
+            public int Id { get; }
+        }
+        """,
+        3,
+        "B has 2 constructors with 1 parameters, so Castaway can't tell which to use. Make all but one of them private, or add a parameterless constructor.")]
+    [Arguments(
+        "CAST014",
+        """
+        [MapsTo(typeof(B), Direction = MapDirection.To)]
+        public class A
+        {
+            public int Id { get; set; }
+        }
+
+        public class B
+        {
+            public B(int id, int extra) => (Id, Extra) = (id, extra);
+            public int Id { get; }
+            public int Extra { get; }
+        }
+        """,
+        11,
+        "B(extra) has no match on A. Add a property named Extra to A, or link one with [MapFrom]. Constructor parameters can't be ignored.")]
+    [Arguments(
+        "CAST014",
+        """
+        [MapsTo(typeof(B), Direction = MapDirection.To)]
+        public class A
+        {
+            public int Id { get; set; }
+        }
+
+        public record B(int Id, [property: MapIgnore] int Extra);
+        """,
+        9,
+        "B(Extra) has no match on A. Add a property named Extra to A, or link one with [MapFrom]. Constructor parameters can't be ignored.")]
+    [Arguments(
+        "CAST014",
+        """
+        [MapsTo(typeof(B), Direction = MapDirection.To)]
+        public class A
+        {
+            public int Id { get; set; }
+        }
+
+        public class B
+        {
+            public B(int id, int code) => Id = id + code;
+            public int Id { get; }
+        }
+        """,
+        11,
+        "B(code) has no match on A. Add a property named Code to A, or link one with [MapFrom]. Constructor parameters can't be ignored.")]
     public async Task Reports(string id, string body, int line, string message)
     {
         var run = GeneratorHarness.Run(Header + body);
@@ -315,6 +381,39 @@ public class DiagnosticTests
         await Assert.That(diagnostic).IsNotNull();
         await Assert.That(diagnostic!.GetMessage()).IsEqualTo(message);
         await Assert.That(diagnostic.Location.GetLineSpan().StartLinePosition.Line + 1).IsEqualTo(line);
+    }
+
+    [Test]
+    public async Task Reports_a_record_property_with_no_match_once()
+    {
+        var run = GeneratorHarness.Run(Header + """
+            [MapsTo(typeof(B))]
+            public class A
+            {
+                public int Id { get; set; }
+            }
+
+            public record B(int Id, int Extra);
+            """);
+        await Assert.That(run.GeneratorDiagnostics.Select(d => d.Id)).IsEquivalentTo(["CAST001"]);
+        await Assert.That(run.GeneratorDiagnostics[0].GetMessage()).IsEqualTo("B.Extra has no match on A. Add it there, or mark it [MapIgnore].");
+    }
+
+    [Test]
+    public async Task Writes_a_default_argument_where_a_parameter_has_no_value()
+    {
+        var run = GeneratorHarness.Run(Header + """
+            [MapsTo(typeof(B), Direction = MapDirection.To)]
+            public class A
+            {
+                public string? Name { get; set; }
+            }
+
+            public record B(string Name, int Code);
+            """);
+        await Assert.That(run.GeneratorDiagnostics.Select(d => d.Id)).IsEquivalentTo(["CAST001", "CAST004"]);
+        await Assert.That(run.MappingText).Contains("default!,");
+        await Assert.That(run.MappingText).Contains("default!);");
     }
 
     [Test]

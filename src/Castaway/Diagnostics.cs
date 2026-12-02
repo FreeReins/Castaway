@@ -38,7 +38,7 @@ internal static class Diagnostics
     public static readonly DiagnosticDescriptor NotCreatable = Error(
         "CAST007",
         "Type can't be created",
-        "{0} needs a public or internal parameterless constructor, and can't be abstract, to be mapped to. Add one, or map only the other way with Direction.");
+        "{0} needs a public or internal constructor, and can't be abstract, to be mapped to. Add one, or map only the other way with Direction.");
 
     public static readonly DiagnosticDescriptor GenericNotSupported = Error(
         "CAST008",
@@ -64,6 +64,16 @@ internal static class Diagnostics
         "CAST012",
         "Two types would get the same mapping class",
         "Castaway would write a class named {0} for both {1} and {2}. Rename one of the types.");
+
+    public static readonly DiagnosticDescriptor AmbiguousConstructor = Error(
+        "CAST013",
+        "Constructor to use is ambiguous",
+        "{0} has {1} constructors with {2} parameters, so Castaway can't tell which to use. Make all but one of them private, or add a parameterless constructor.");
+
+    public static readonly DiagnosticDescriptor UnmatchedParameter = Error(
+        "CAST014",
+        "Constructor parameter has no match",
+        "{0}({1}) has no match on {2}. Add a property named {3} to {2}, or link one with [MapFrom]. Constructor parameters can't be ignored.");
 
     private static DiagnosticDescriptor Error(string id, string title, string message) =>
         new(id, title, message, "Castaway", DiagnosticSeverity.Error, isEnabledByDefault: true);

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Castaway.Model;
 using Castaway.Parsing;
 
@@ -80,23 +81,66 @@ internal sealed class MappingEmitter
         var (name, from, to) = (planned.Name, planned.From, planned.To);
         code.Line($"/// <summary>Creates a <see cref=\"{to}\"/> from <paramref name=\"source\"/>.</summary>");
         code.Open($"public static {to} {name}(this {from} source)");
-        code.Line($"return new {to}");
-        code.Line("{");
+        var arguments = new List<string>();
+        var assignments = new List<string>();
         foreach (var member in planned.Members)
         {
-            if (Value(member) is { } value)
+            var value = Value(member);
+            if (member.IsArgument)
             {
-                code.Line($"    {member.DestinationName} = {value},");
+                arguments.Add(value ?? (options.UseNullableSyntax ? "default!" : "default"));
+            }
+            else if (value is not null)
+            {
+                assignments.Add($"{member.DestinationName} = {value},");
             }
         }
 
-        code.Line("};");
+        WriteCreation(to, arguments, assignments);
         code.Close();
+    }
+
+    /// <summary>
+    /// <c>return new T(arguments) { assignments };</c>, one argument or assignment per line. The braces are left
+    /// out when the constructor sets everything.
+    /// </summary>
+    private void WriteCreation(string type, List<string> arguments, List<string> assignments)
+    {
+        var hasInitializer = arguments.Count == 0 || assignments.Count > 0;
+        if (arguments.Count == 0)
+        {
+            code.Line($"return new {type}");
+        }
+        else
+        {
+            code.Line($"return new {type}(");
+            for (var i = 0; i < arguments.Count; i++)
+            {
+                var end = i < arguments.Count - 1 ? "," : hasInitializer ? ")" : ");";
+                code.Line($"    {arguments[i]}{end}");
+            }
+        }
+
+        if (hasInitializer)
+        {
+            code.Line("{");
+            foreach (var assignment in assignments)
+            {
+                code.Line("    " + assignment);
+            }
+
+            code.Line("};");
+        }
     }
 
     /// <summary>The expression that fills <paramref name="member"/>, or null when there's none (CAST005).</summary>
     private string? Value(MemberMap member)
     {
+        if (member.Kind == MemberKind.Missing)
+        {
+            return null;
+        }
+
         var read = "source." + member.SourceName;
         if (member.Kind == MemberKind.Direct)
         {

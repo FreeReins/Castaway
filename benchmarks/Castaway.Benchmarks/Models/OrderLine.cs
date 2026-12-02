@@ -1,6 +1,7 @@
 namespace Castaway.Benchmarks.Models;
 
 [MapsTo(typeof(OrderLineDto), Direction = MapDirection.To)]
+[MapsTo(typeof(OrderLineRecord), Direction = MapDirection.To)]
 public class OrderLine
 {
     public int ProductId { get; set; }

@@ -1,9 +1,10 @@
 namespace Castaway.Model;
 
-/// <summary>One destination property and how to fill it.</summary>
-/// <param name="DestinationName">The property written.</param>
+/// <summary>One destination property or constructor argument, and how to fill it.</summary>
+/// <param name="DestinationName">The property written, or the constructor parameter.</param>
 /// <param name="SourceName">The property read.</param>
 /// <param name="Kind">How the value is converted.</param>
+/// <param name="IsArgument">True when the value is passed to the constructor rather than set in the initializer.</param>
 /// <param name="Converter">For <see cref="MemberKind.Converter"/>: the qualified static method.</param>
 /// <param name="SourceShape">For collections: the kind of collection read.</param>
 /// <param name="DestinationShape">For collections: the kind of collection written.</param>
@@ -20,6 +21,7 @@ internal sealed record MemberMap(
     string DestinationName,
     string SourceName,
     MemberKind Kind,
+    bool IsArgument,
     string? Converter,
     CollectionShape SourceShape,
     CollectionShape DestinationShape,

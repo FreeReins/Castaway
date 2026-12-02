@@ -76,10 +76,8 @@ namespace Old
         /// <summary>Creates a <see cref="global::Old.PartDto"/> from <paramref name="source"/>.</summary>
         public static global::Old.PartDto ToPartDto(this global::Old.Part source)
         {
-            return new global::Old.PartDto
-            {
-                Size = source.Size,
-            };
+            return new global::Old.PartDto(
+                source.Size);
         }
 
         /// <summary>Creates a <see cref="global::Old.Part"/> from <paramref name="source"/>.</summary>

@@ -1,6 +1,7 @@
 namespace Castaway.Benchmarks.Models;
 
 [MapsTo(typeof(CustomerDto), Direction = MapDirection.To)]
+[MapsTo(typeof(CustomerRecord), Direction = MapDirection.To)]
 public class Customer
 {
     public int Id { get; set; }
