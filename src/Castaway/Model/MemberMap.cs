@@ -18,7 +18,9 @@ namespace Castaway.Model;
 /// <param name="SourceItemKey">For nested kinds: the source item type, to look up the mapping method.</param>
 /// <param name="SourceItemName">For collections: the source item type, as written in code.</param>
 /// <param name="DestinationItemKey">For nested kinds: the destination item type, to look up the mapping method.</param>
-/// <param name="DestinationItemName">For collections: the destination item type, as written in code.</param>
+/// <param name="DestinationItemName">
+/// For collections: the destination item type, as written in code. For <see cref="MemberKind.Unflattened"/>: the type created.
+/// </param>
 /// <param name="CheckNull">True when the source value may be null and null is passed on.</param>
 /// <param name="CheckItemNull">True when collection items may be null and null is passed on.</param>
 /// <param name="NullGuards">
@@ -26,6 +28,7 @@ namespace Castaway.Model;
 /// <c>Customer</c> in <c>Customer.Name</c>. When one is null, the destination gets null.
 /// </param>
 /// <param name="GuardTypeName">With null guards on a value type, the destination type as written in code, for <c>default(T)</c>.</param>
+/// <param name="Parts">For <see cref="MemberKind.Unflattened"/>: the properties of the object created, read from the same source.</param>
 /// <param name="Labels">Names for messages.</param>
 /// <param name="Location">Where to report a problem with this member.</param>
 internal sealed record MemberMap(
@@ -48,5 +51,6 @@ internal sealed record MemberMap(
     bool CheckItemNull,
     EquatableArray<string> NullGuards,
     string? GuardTypeName,
+    EquatableArray<MemberMap> Parts,
     MemberLabels Labels,
     LocationInfo? Location);

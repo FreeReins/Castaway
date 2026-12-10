@@ -164,7 +164,8 @@ error CAST001: Product.Sku has no match on ProductEntity. Add it there, or mark 
 | Collections of plain values | Copied, never shared. Reads any `IEnumerable<T>`; writes `T[]`, `List<T>`, `IList<T>`, `ICollection<T>`, `IEnumerable<T>`, `IReadOnlyList<T>`, `IReadOnlyCollection<T>`, `HashSet<T>`, `ISet<T>` |
 | Nested mapped types | A property whose type has its own `[MapsTo]` calls that type's method: single values, collections, nullable or not |
 | Different name | `[MapFrom(nameof(Source.Other))]` on either property |
-| Flattening | `CustomerName = source.Customer.Name`, and `CustomerAddressCity` from `Customer.Address.City`, for a property no other property matches. If `Customer` can be null, so must `CustomerName`, which then gets null. It works on either type, one way: the way back would need unflattening, so a two-way mapping needs a `Customer` to map back from, or `Direction` ([CAST015](#diagnostics)) |
+| Flattening | `CustomerName = source.Customer.Name`, and `CustomerAddressCity` from `Customer.Address.City`, for a property no other property matches. If `Customer` can be null, so must `CustomerName`, which then gets null. It works on either type |
+| Unflattening | The way back from flattening: `Customer = new Customer { Name = source.CustomerName, Address = new Address { City = source.CustomerAddressCity } }`, when no property named `Customer` fills it. Properties the flat type doesn't carry keep the new object's defaults. An update method sets the values on the `Customer` the destination already holds, so an entity keeps the rest, and creates one only when it's null; a struct is replaced. Each object is created with an object initializer, so it needs a constructor without parameters, and a path with a property that can't be set is left out ([CAST015](#diagnostics) when nothing is left) |
 | Skip | `[MapIgnore]` on either property. On `Customer`, it also stops `CustomerName` being flattened from it |
 | Enums | Two different enums map by name: each value goes to the member with the same name, and when every name has the same number on both, it's a plain cast. A value missing from the destination is a build error ([CAST016](#diagnostics)). An enum maps to its name as a `string`, and a `string` to the member with that name (`Enum.Parse` for any other, which throws on an unknown name). Nullable enums and collections of enums work too, and projections write the conversion as `?:`, which Entity Framework Core turns into `CASE` |
 | Built-in conversions | Numbers, `bool`, `char`, `Guid`, `DateTime`, `DateTimeOffset`, `TimeSpan`, `DateOnly` and `TimeOnly` map to a `string` and back. The text never depends on the current culture: it's written with the invariant culture, in formats that read back to the same value (`2026-12-10T16:27:16.1230000Z` for a `DateTime`, every digit of a `double`), and read with `Parse`, which throws on text that isn't a value. `DateTime` maps to `DateOnly` (the time is dropped) and back (at midnight), and `TimeSpan` to `TimeOnly` and back. Nullable values and collections work too. In projections, Entity Framework runs the conversions on the rows it reads |
@@ -268,7 +269,7 @@ Every problem is a build error with a message that says what to do.
 | CAST012 | Two types would get a mapping class with the same name (a nested `Outer.Inner` and a type `OuterInner`) |
 | CAST013 | A type mapped to has no parameterless constructor, and more than one with the most parameters |
 | CAST014 | A constructor parameter has no matching property on the other type, or its property is `[MapIgnore]` |
-| CAST015 | A property is only read by flattening, and the way back, which can't unflatten it, would leave it unset |
+| CAST015 | A property is only read by flattening, and the way back can't rebuild it: its type has no constructor without parameters, or none of the properties flattened from it can be set |
 | CAST016 | An enum member has no member with the same name on the enum it maps to |
 | CAST017 | `[assembly: MapsTo]` names one type instead of two |
 | CAST018 | `[MapsTo]` on a class names two types instead of one |
@@ -331,7 +332,6 @@ update methods that keep the entities it tracks.
 
 These aren't supported yet, most useful first:
 
-- Unflattening (`CustomerName` back to `Customer.Name`), so flattening works both ways
 - Flattening paths named in `[MapFrom]` (`Customer.Name`), for names that don't spell the path
 - Derived types: a property declared as a base class mapped by the type its value actually has
 - Methods that run before or after the generated mapping, for what attributes can't say

@@ -38,7 +38,7 @@ public class FlatteningDiagnosticTests
         [MapsTo(typeof(B))]
         public class A
         {
-            public Inner Inner { get; set; } = new();
+            public Inner Inner { get; set; } = new("");
         }
 
         public class B
@@ -48,11 +48,13 @@ public class FlatteningDiagnosticTests
 
         public class Inner
         {
-            public string Name { get; set; } = "";
+            public Inner(string name) => Name = name;
+
+            public string Name { get; set; }
         }
         """,
         6,
-        "A.Inner is flattened into B.InnerName, but flattened values can't be unflattened yet, so mapping back from B would leave A.Inner unset. Set Direction = MapDirection.To on [MapsTo], or add a property named Inner to B.")]
+        "A.Inner is flattened into B.InnerName, but mapping back from B can't rebuild A.Inner, because Inner has no constructor without parameters. Set Direction = MapDirection.To on [MapsTo], or add a property named Inner to B.")]
     [Arguments(
         "CAST015",
         """
@@ -69,11 +71,36 @@ public class FlatteningDiagnosticTests
 
         public class Inner
         {
-            public string Name { get; set; } = "";
+            public string Name { get; } = "";
         }
         """,
         11,
-        "B.Inner is flattened into A.InnerName, but flattened values can't be unflattened yet, so mapping back from A would leave B.Inner unset. Set Direction = MapDirection.From on [MapsTo], or add a property named Inner to A.")]
+        "B.Inner is flattened into A.InnerName, but mapping back from A can't rebuild B.Inner, because Inner.Name can't be set. Set Direction = MapDirection.From on [MapsTo], or add a property named Inner to A.")]
+    [Arguments(
+        "CAST015",
+        """
+        [MapsTo(typeof(B))]
+        public class A
+        {
+            public Inner Inner { get; set; } = new Concrete();
+        }
+
+        public class B
+        {
+            public string InnerName { get; set; } = "";
+        }
+
+        public abstract class Inner
+        {
+            public string Name { get; set; } = "";
+        }
+
+        public class Concrete : Inner
+        {
+        }
+        """,
+        6,
+        "A.Inner is flattened into B.InnerName, but mapping back from B can't rebuild A.Inner, because Inner can't be created. Set Direction = MapDirection.To on [MapsTo], or add a property named Inner to B.")]
     [Arguments(
         "CAST004",
         """

@@ -7,8 +7,9 @@ namespace Castaway.Parsing;
 
 /// <summary>
 /// Pairs the properties of two types: first by <c>[MapFrom]</c> on either side, then by name, then by flattening
-/// (<c>CustomerName</c> reads <c>Customer.Name</c>). A property is linked at most once. Links with <c>[MapIgnore]</c>
-/// on either side are dropped, and a settable property left without a partner is CAST001.
+/// (<c>CustomerName</c> reads <c>Customer.Name</c>, and the way back rebuilds <c>Customer</c>). A property is linked
+/// at most once. Links with <c>[MapIgnore]</c> on either side are dropped, and a settable property left without a
+/// partner is CAST001.
 /// </summary>
 internal sealed class PropertyLinker
 {
@@ -32,19 +33,13 @@ internal sealed class PropertyLinker
         targetProperties = TypeFacts.Properties(target);
     }
 
-    /// <summary>
-    /// The links between the two types. <paramref name="flats"/> gets the flattened ones; <paramref name="emitTo"/>
-    /// and <paramref name="emitFrom"/> say which methods are written, so a flattened property that the way back
-    /// would leave unset is reported (CAST015).
-    /// </summary>
+    /// <summary>The links between the two types. <paramref name="flats"/> gets the flattened ones.</summary>
     public static List<PropertyLink> Link(
         INamedTypeSymbol source,
         INamedTypeSymbol target,
         Compilation compilation,
         LocationInfo? location,
         List<DiagnosticInfo> diagnostics,
-        bool emitTo,
-        bool emitFrom,
         out List<FlatLink> flats)
     {
         var linker = new PropertyLinker(source, target, location, diagnostics);
@@ -53,7 +48,7 @@ internal sealed class PropertyLinker
         linker.LinkByName();
         linker.Flatten(linker.targetProperties, source, compilation, forward: true);
         linker.Flatten(linker.sourceProperties, target, compilation, forward: false);
-        linker.CheckRoots(compilation, emitTo, emitFrom);
+        linker.MarkRoots();
         flats = linker.flats;
         linker.ReportUnmatched(linker.sourceProperties, source, target, compilation);
         linker.ReportUnmatched(linker.targetProperties, target, source, compilation);
@@ -127,31 +122,19 @@ internal sealed class PropertyLinker
 
     /// <summary>
     /// A root that only flattening reads, such as <c>Customer</c> for <c>CustomerName</c>, has no partner to fill it
-    /// on the way back. That's CAST015 when the way back is written and the root is settable, and fine otherwise.
+    /// on the way back, so those links rebuild it there (<see cref="Unflattener"/>). A root linked to a property of
+    /// its own, or with <c>[MapIgnore]</c>, is left alone.
     /// </summary>
-    private void CheckRoots(Compilation compilation, bool emitTo, bool emitFrom)
+    private void MarkRoots()
     {
         var roots = new List<IPropertySymbol>();
-        foreach (var flat in flats)
+        for (var i = 0; i < flats.Count; i++)
         {
-            var root = flat.Root;
-            if (linked.Contains(root) || roots.Exists(r => SymbolEqualityComparer.Default.Equals(r, root)))
+            var root = flats[i].Root;
+            if (!linked.Contains(root))
             {
-                continue;
-            }
-
-            roots.Add(root);
-            var (rootType, otherType) = flat.Forward ? (source, target) : (target, source);
-            if ((flat.Forward ? emitFrom : emitTo) && TypeFacts.CanWrite(root, compilation))
-            {
-                diagnostics.Add(DiagnosticInfo.Create(
-                    Diagnostics.FlattenedOneWay,
-                    MemberClassifier.LocationOf(root, location),
-                    rootType.Name,
-                    root.Name,
-                    otherType.Name,
-                    flat.To.Name,
-                    flat.Forward ? "To" : "From"));
+                flats[i] = flats[i] with { Unflattens = true };
+                roots.Add(root);
             }
         }
 

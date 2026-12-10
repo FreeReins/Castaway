@@ -139,14 +139,54 @@ internal sealed class MappingEmitter
         code.Line();
         code.Line($"/// <summary>Sets the properties of <paramref name=\"destination\"/> from <paramref name=\"source\"/>.</summary>");
         code.Open($"public static void {planned.Name}(this {planned.From} source, {planned.To} destination)");
+        WriteUpdates(members, "destination");
+        code.Close();
+    }
+
+    /// <summary>The statements that set <paramref name="members"/> on <paramref name="owner"/>.</summary>
+    private void WriteUpdates(IEnumerable<MemberMap> members, string owner)
+    {
         foreach (var member in members)
         {
-            if (!updates.TryWrite(code, member) && Value(member) is { } value)
+            if (member.Kind == MemberKind.Unflattened)
             {
-                code.Line($"destination.{member.DestinationName} = {value};");
+                WriteUnflattenedUpdate(member, owner);
+            }
+            else if (!updates.TryWrite(code, member, owner) && Value(member) is { } value)
+            {
+                code.Line($"{owner}.{member.DestinationName} = {value};");
+            }
+        }
+    }
+
+    /// <summary>
+    /// Sets the properties of an object unflattening rebuilds on the one <paramref name="owner"/> already holds, so an
+    /// entity keeps the values the flattened type doesn't carry. It's created when it's null, and replaced when none
+    /// of its properties can be set in place: a struct, or a class of <c>init</c> properties.
+    /// </summary>
+    private void WriteUnflattenedUpdate(MemberMap member, string owner)
+    {
+        var target = owner + "." + member.DestinationName;
+        var inPlace = new List<MemberMap>();
+        foreach (var part in member.Parts)
+        {
+            if (part.CanUpdate)
+            {
+                inPlace.Add(part);
             }
         }
 
+        if (inPlace.Count == 0)
+        {
+            Lines($"{target} = {Unflattened(member)};");
+            return;
+        }
+
+        code.Open($"if ({target} is null)");
+        Lines($"{target} = {Unflattened(member)};");
+        code.Close();
+        code.Open("else");
+        WriteUpdates(inPlace, target);
         code.Close();
     }
 
@@ -178,6 +218,7 @@ internal sealed class MappingEmitter
             CheckItemNull: false,
             NullGuards: EquatableArray<string>.Empty,
             GuardTypeName: null,
+            Parts: EquatableArray<MemberMap>.Empty,
             Labels: new MemberLabels(string.Empty, string.Empty, string.Empty, string.Empty),
             Location: null);
         var helper = helpers.NameFor(items, model.QualifiedClassName + "." + planned.Name);
@@ -204,7 +245,7 @@ internal sealed class MappingEmitter
             for (var i = 0; i < arguments.Count; i++)
             {
                 var end = i < arguments.Count - 1 ? "," : hasInitializer ? ")" : ");";
-                code.Line($"    {arguments[i]}{end}");
+                Lines($"    {Indent(arguments[i])}{end}");
             }
         }
 
@@ -213,7 +254,7 @@ internal sealed class MappingEmitter
             code.Line("{");
             foreach (var assignment in assignments)
             {
-                code.Line("    " + assignment);
+                Lines("    " + Indent(assignment));
             }
 
             code.Line("};");
@@ -233,6 +274,11 @@ internal sealed class MappingEmitter
             return "source." + NullConditional(member);
         }
 
+        if (member.Kind == MemberKind.Unflattened)
+        {
+            return Unflattened(member);
+        }
+
         var value = Converted(member, "source." + member.SourceName);
         if (value is null || member.NullGuards.Count == 0)
         {
@@ -248,6 +294,37 @@ internal sealed class MappingEmitter
         var empty = member.GuardTypeName is null ? "null" : $"default({member.GuardTypeName})";
         return $"{string.Join(" || ", checks)} ? {empty} : {value}";
     }
+
+    /// <summary>
+    /// <c>new Customer { Name = source.CustomerName }</c>, over several lines, for an object unflattening rebuilds. A
+    /// part with no value (CAST005) is left out.
+    /// </summary>
+    private string Unflattened(MemberMap member)
+    {
+        var lines = new List<string> { "new " + member.DestinationItemName, "{" };
+        foreach (var part in member.Parts)
+        {
+            if (Value(part) is { } value)
+            {
+                lines.Add("    " + Indent($"{part.DestinationName} = {value},"));
+            }
+        }
+
+        lines.Add("}");
+        return string.Join("\n", lines);
+    }
+
+    /// <summary>Writes <paramref name="text"/> line by line, so a value over several lines keeps its indentation.</summary>
+    private void Lines(string text)
+    {
+        foreach (var line in text.Split('\n'))
+        {
+            code.Line(line);
+        }
+    }
+
+    /// <summary>Indents every line after the first by one level, for text placed inside another.</summary>
+    private static string Indent(string text) => text.Replace("\n", "\n    ");
 
     /// <summary>The path with <c>?.</c> after each part that's checked for null: <c>Customer?.Name</c>.</summary>
     private static string NullConditional(MemberMap member)

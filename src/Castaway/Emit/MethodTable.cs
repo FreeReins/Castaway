@@ -114,6 +114,8 @@ internal sealed class MethodTable
             {
                 wanted.Add((member.SourceItemKey, member.DestinationItemKey));
             }
+
+            AddWanted(wanted, member.Parts);
         }
     }
 }

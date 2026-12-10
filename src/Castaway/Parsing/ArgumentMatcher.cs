@@ -7,14 +7,16 @@ namespace Castaway.Parsing;
 /// <summary>
 /// Finds the value for each parameter of the constructor the generated code calls. A parameter takes its value
 /// through the link of the destination property with the same name (ignoring case), so <c>[MapFrom]</c>,
-/// <c>[MapWith]</c> and flattening apply as they do to properties. A parameter with no property of its own reads the source
-/// property with its name. A parameter left without a value is CAST014.
+/// <c>[MapWith]</c>, flattening and unflattening apply as they do to properties. A parameter with no property of its own
+/// reads the source property with its name. A parameter left without a value is CAST014.
 /// </summary>
 internal static class ArgumentMatcher
 {
     /// <summary>
-    /// One request per parameter, in order, or null for a parameter with no value. The destination properties the
-    /// constructor fills are added to <paramref name="filled"/>, so they aren't set again in the initializer.
+    /// One request per parameter, in order, or null for a parameter with no value. A parameter for a root that
+    /// unflattening rebuilds gets null here and that member in <paramref name="rebuiltArguments"/>, at the same index.
+    /// The destination properties the constructor fills are added to <paramref name="filled"/>, so they aren't set
+    /// again in the initializer.
     /// </summary>
     public static List<ConversionRequest?> Match(
         IMethodSymbol? constructor,
@@ -22,13 +24,16 @@ internal static class ArgumentMatcher
         INamedTypeSymbol toType,
         List<PropertyLink> links,
         List<FlatLink> flats,
+        List<(IPropertySymbol Root, MemberMap Member)> rebuilt,
         bool forward,
         Compilation compilation,
         LocationInfo? location,
         List<DiagnosticInfo> diagnostics,
-        HashSet<IPropertySymbol> filled)
+        HashSet<IPropertySymbol> filled,
+        out List<MemberMap?> rebuiltArguments)
     {
         var result = new List<ConversionRequest?>();
+        rebuiltArguments = new List<MemberMap?>();
         if (constructor is null)
         {
             return result;
@@ -38,9 +43,17 @@ internal static class ArgumentMatcher
         foreach (var parameter in constructor.Parameters)
         {
             var request = Find(parameter, fromType, toType, toProperties, links, flats, forward, compilation, filled, out var reported);
+            var property = TypeFacts.Named(toProperties, parameter.Name);
+            if (request is null && property is not null && Rebuilt(rebuilt, property, parameter, compilation) is { } rebuild)
+            {
+                rebuiltArguments.Add(rebuild);
+                result.Add(null);
+                continue;
+            }
+
+            rebuiltArguments.Add(null);
             if (request is null && !reported)
             {
-                var property = TypeFacts.Named(toProperties, parameter.Name);
                 diagnostics.Add(DiagnosticInfo.Create(
                     Diagnostics.UnmatchedParameter,
                     MemberClassifier.LocationOf(parameter, location),
@@ -101,6 +114,21 @@ internal static class ArgumentMatcher
             var converter = ConverterAttribute.Read(fromType, source);
             var method = forward ? converter?.ToMethod : converter?.FromMethod;
             return new ConversionRequest(fromType, source, toType, parameter, parameter.Type, converter, method, IsArgument: true);
+        }
+
+        return null;
+    }
+
+    /// <summary>The object unflattening rebuilds for <paramref name="property"/>, as an argument, or null.</summary>
+    private static MemberMap? Rebuilt(
+        List<(IPropertySymbol Root, MemberMap Member)> rebuilt, IPropertySymbol property, IParameterSymbol parameter, Compilation compilation)
+    {
+        foreach (var (root, member) in rebuilt)
+        {
+            if (SymbolEqualityComparer.Default.Equals(root, property) && compilation.ClassifyCommonConversion(property.Type, parameter.Type).IsImplicit)
+            {
+                return member with { IsArgument = true };
+            }
         }
 
         return null;

@@ -46,7 +46,7 @@ internal sealed record MappingModel(
         var result = new MemberMap[members.Count];
         for (var i = 0; i < result.Length; i++)
         {
-            result[i] = members[i] with { Location = null };
+            result[i] = members[i] with { Location = null, Parts = WithoutLocations(members[i].Parts) };
         }
 
         return new EquatableArray<MemberMap>(result);

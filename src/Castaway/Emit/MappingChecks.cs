@@ -36,17 +36,25 @@ internal static class MappingChecks
                 continue;
             }
 
-            foreach (var member in planned.Members)
-            {
-                if (MethodTable.NeedsMethod(member) && methods.Find(member.SourceItemKey, member.DestinationItemKey) is null)
-                {
-                    var labels = member.Labels;
-                    result.Add(Diagnostic.Create(
-                        Diagnostics.NoConversion, member.Location?.ToLocation(), labels.Source, labels.SourceType, labels.Destination, labels.DestinationType));
-                }
-            }
+            CheckMethods(planned.Members, methods, result);
         }
 
         return result;
+    }
+
+    /// <summary>Reports each member, or part of an object unflattening rebuilds, whose mapping method doesn't exist (CAST005).</summary>
+    private static void CheckMethods(EquatableArray<MemberMap> members, MethodTable methods, List<Diagnostic> result)
+    {
+        foreach (var member in members)
+        {
+            if (MethodTable.NeedsMethod(member) && methods.Find(member.SourceItemKey, member.DestinationItemKey) is null)
+            {
+                var labels = member.Labels;
+                result.Add(Diagnostic.Create(
+                    Diagnostics.NoConversion, member.Location?.ToLocation(), labels.Source, labels.SourceType, labels.Destination, labels.DestinationType));
+            }
+
+            CheckMethods(member.Parts, methods, result);
+        }
     }
 }
