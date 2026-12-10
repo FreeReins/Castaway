@@ -10,7 +10,7 @@ namespace Castaway.Emit;
 /// objects are created inline rather than by calling their methods, which a provider couldn't translate,
 /// collections become <c>Select</c> and <c>ToList</c>, and null checks use <c>==</c>, since expression trees can't
 /// hold <c>?.</c> or <c>is</c>. [MapWith] converters are called as they are, which Entity Framework runs on the
-/// rows it reads. Enums convert inline (<see cref="EnumHelpers"/>).
+/// rows it reads. Enums and built-in conversions convert inline (<see cref="EnumHelpers"/>, <see cref="BuiltinHelpers"/>).
 /// </summary>
 internal sealed class ProjectionWriter
 {
@@ -112,6 +112,8 @@ internal sealed class ProjectionWriter
             MemberKind.NestedCollection => NestedCollection(member, read, depth, path),
             MemberKind.Enum => enums.Project(member, read),
             MemberKind.EnumCollection => EnumCollection(member, read, depth),
+            MemberKind.Builtin => BuiltinHelpers.Convert(member, read, "== null"),
+            MemberKind.BuiltinCollection => BuiltinCollection(member, read, depth),
             _ => null,
         };
 
@@ -160,6 +162,14 @@ internal sealed class ProjectionWriter
         var item = "item" + (depth + 1);
         var converted = enums.Expression(member.Enum!, item);
         var select = $"{Enumerable}.Select<{member.SourceItemName}, {member.DestinationItemName}>({read}, {item} => {converted})";
+        return OrNull(member, read, Build(member, select));
+    }
+
+    /// <summary><c>Enumerable.Select</c> with each item converted inline, as a single value is.</summary>
+    private static string BuiltinCollection(MemberMap member, string read, int depth)
+    {
+        var item = "item" + (depth + 1);
+        var select = $"{Enumerable}.Select<{member.SourceItemName}, {member.DestinationItemName}>({read}, {item} => {member.Builtin!.Apply(item)})";
         return OrNull(member, read, Build(member, select));
     }
 

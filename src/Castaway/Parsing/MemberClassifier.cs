@@ -101,6 +101,20 @@ internal static class MemberClassifier
                     destinationItem: destinationItem);
             }
 
+            if (!sameItems && BuiltinClassifier.TryClassify(sourceItem!, destinationItem!, false, itemLabels, location, diagnostics, out var converted))
+            {
+                return converted is null ? null : Create(
+                    request,
+                    compilation,
+                    location,
+                    MemberKind.BuiltinCollection,
+                    builtin: converted,
+                    sourceShape: sourceShape,
+                    destinationShape: destinationShape,
+                    sourceItem: sourceItem,
+                    destinationItem: destinationItem);
+            }
+
             return Create(
                 request,
                 compilation,
@@ -118,8 +132,14 @@ internal static class MemberClassifier
             return Create(request, compilation, location, MemberKind.Direct);
         }
 
-        return EnumClassifier.TryClassify(from, to, true, (request.FromLabel, request.ToLabel), location, diagnostics, out var value)
-            ? value is null ? null : Create(request, compilation, location, MemberKind.Enum, enumConversion: value)
+        var labels = (request.FromLabel, request.ToLabel);
+        if (EnumClassifier.TryClassify(from, to, true, labels, location, diagnostics, out var value))
+        {
+            return value is null ? null : Create(request, compilation, location, MemberKind.Enum, enumConversion: value);
+        }
+
+        return BuiltinClassifier.TryClassify(from, to, true, labels, location, diagnostics, out var builtin)
+            ? builtin is null ? null : Create(request, compilation, location, MemberKind.Builtin, builtin: builtin)
             : Create(request, compilation, location, MemberKind.Nested, sourceItem: from, destinationItem: to);
     }
 
@@ -132,6 +152,7 @@ internal static class MemberClassifier
         CanUpdate: false,
         Converter: null,
         Enum: null,
+        Builtin: null,
         SourceShape: CollectionShape.None,
         DestinationShape: CollectionShape.None,
         SourceTypeName: null,
@@ -201,6 +222,7 @@ internal static class MemberClassifier
         MemberKind kind,
         string? converter = null,
         EnumConversion? enumConversion = null,
+        BuiltinConversion? builtin = null,
         CollectionShape sourceShape = CollectionShape.None,
         CollectionShape destinationShape = CollectionShape.None,
         ITypeSymbol? sourceItem = null,
@@ -217,6 +239,7 @@ internal static class MemberClassifier
             CanUpdate: CanUpdate(request, compilation),
             Converter: converter,
             Enum: enumConversion,
+            Builtin: builtin,
             SourceShape: sourceShape,
             DestinationShape: destinationShape,
             SourceTypeName: TypeFacts.NonNullCodeName(from),

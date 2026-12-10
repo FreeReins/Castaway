@@ -123,32 +123,32 @@ public class DiagnosticTests
         [MapsTo(typeof(B))]
         public class A
         {
-            public int Size { get; set; }
+            public long Size { get; set; }
         }
 
         public class B
         {
-            public string Size { get; set; } = "";
+            public int Size { get; set; }
         }
         """,
         11,
-        "A.Size is int and B.Size is string, and there's no mapping between them. Add [MapsTo] to one of the types, or convert it with [MapWith].")]
+        "A.Size is long and B.Size is int, and there's no mapping between them. Add [MapsTo] to one of the types, or convert it with [MapWith].")]
     [Arguments(
         "CAST005",
         """
         [MapsTo(typeof(B))]
         public class A
         {
-            public List<int> Sizes { get; set; } = new();
+            public List<long> Sizes { get; set; } = new();
         }
 
         public class B
         {
-            public List<string> Sizes { get; set; } = new();
+            public List<int> Sizes { get; set; } = new();
         }
         """,
         11,
-        "A.Sizes is List<int> and B.Sizes is List<string>, and there's no mapping between them. Add [MapsTo] to one of the types, or convert it with [MapWith].")]
+        "A.Sizes is List<long> and B.Sizes is List<int>, and there's no mapping between them. Add [MapsTo] to one of the types, or convert it with [MapWith].")]
     [Arguments(
         "CAST006",
         """

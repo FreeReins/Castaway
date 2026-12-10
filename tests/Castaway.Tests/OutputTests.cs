@@ -16,6 +16,7 @@ public class OutputTests
     [Arguments(nameof(Sources.Constructors))]
     [Arguments(nameof(Sources.Flattening))]
     [Arguments(nameof(Sources.Enums))]
+    [Arguments(nameof(Sources.Conversions))]
     public async Task Writes_the_expected_code(string name)
     {
         var source = (string)typeof(Sources).GetField(name)!.GetValue(null)!;
@@ -78,6 +79,43 @@ public class OutputTests
         await Assert.That(run.CompileDiagnostics).IsEmpty();
         await Assert.That(run.MappingText).Contains("Same = (global::Same)source.Same,");
         await Assert.That(run.MappingText).Contains("MaybeText = source.MaybeText is null ? (global::Status?)null : MapEnum");
+    }
+
+    [Test]
+    public async Task Converts_values_and_text_with_csharp_7_3_for_netstandard2_0()
+    {
+        var run = GeneratorHarness.Run(
+            """
+            using System;
+            using System.Collections.Generic;
+            using Castaway;
+
+            [MapsTo(typeof(B))]
+            public class A
+            {
+                public int Count { get; set; }
+                public double? Ratio { get; set; }
+                public DateTime At { get; set; }
+                public Guid Id { get; set; }
+                public List<int> Sizes { get; set; }
+            }
+
+            public class B
+            {
+                public string Count { get; set; }
+                public string Ratio { get; set; }
+                public string At { get; set; }
+                public string Id { get; set; }
+                public string[] Sizes { get; set; }
+            }
+            """,
+            LanguageVersion.CSharp7_3,
+            netStandard: true);
+        await Assert.That(run.GeneratorDiagnostics).IsEmpty();
+        await Assert.That(run.CompileDiagnostics).IsEmpty();
+        await Assert.That(run.MappingText).Contains("Ratio = source.Ratio is null ? null : source.Ratio.Value.ToString(\"R\", global::System.Globalization.CultureInfo.InvariantCulture),");
+        await Assert.That(run.MappingText).Contains("Ratio = source.Ratio is null ? (double?)null : double.Parse(source.Ratio, global::System.Globalization.CultureInfo.InvariantCulture),");
+        await Assert.That(run.MappingText).Contains("Id = global::System.Guid.Parse(source.Id),");
     }
 
     [Test]

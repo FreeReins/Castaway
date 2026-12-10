@@ -209,6 +209,65 @@ public class ProjectionTests
     }
 
     [Test]
+    public async Task Entity_framework_runs_built_in_conversions()
+    {
+        await Assert.That(GeneratorHarness.RunCheck("""
+            using System;
+            using System.Linq;
+            using Castaway;
+            using Microsoft.Data.Sqlite;
+            using Microsoft.EntityFrameworkCore;
+
+            [MapsTo(typeof(ReadingDto), Direction = MapDirection.To)]
+            public class Reading
+            {
+                [MapIgnore]
+                public int Id { get; set; }
+                public decimal Value { get; set; }
+                public int? Count { get; set; }
+                public string Code { get; set; } = "";
+                public DateTime Taken { get; set; }
+            }
+
+            public class ReadingDto
+            {
+                public string Value { get; set; } = "";
+                public string? Count { get; set; }
+                public int Code { get; set; }
+                public DateOnly Taken { get; set; }
+            }
+
+            public class ReadingContext : DbContext
+            {
+                public ReadingContext(DbContextOptions<ReadingContext> options) : base(options) { }
+
+                public DbSet<Reading> Readings => Set<Reading>();
+            }
+
+            public static class Check
+            {
+                public static string Run()
+                {
+                    using var connection = new SqliteConnection("Data Source=:memory:");
+                    connection.Open();
+                    var options = new DbContextOptionsBuilder<ReadingContext>().UseSqlite(connection).Options;
+                    using var db = new ReadingContext(options);
+                    db.Database.EnsureCreated();
+                    db.Readings.Add(new Reading { Value = 1.5m, Count = 3, Code = "42", Taken = new DateTime(2026, 12, 10, 18, 30, 0) });
+                    db.Readings.Add(new Reading { Value = 2m, Code = "7", Taken = new DateTime(2027, 1, 1) });
+                    db.SaveChanges();
+
+                    var all = db.Readings.OrderBy(r => r.Id).ProjectToReadingDto().ToList();
+                    return all[0].Value == "1.5" && all[0].Count == "3" && all[0].Code == 42 && all[0].Taken == new DateOnly(2026, 12, 10)
+                        && all[1].Count is null && all[1].Code == 7
+                        ? "ok"
+                        : $"{all[0].Value} {all[0].Count} {all[0].Code} {all[0].Taken} {all[1].Count}";
+                }
+            }
+            """)).IsEqualTo("ok");
+    }
+
+    [Test]
     public async Task Leaves_out_projections_of_types_that_contain_themselves()
     {
         var run = GeneratorHarness.Run("""

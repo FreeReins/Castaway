@@ -40,6 +40,17 @@ internal static class TypeFacts
         && source.IsReferenceType
         && source.NullableAnnotation == NullableAnnotation.Annotated;
 
+    /// <summary>The type, or <c>T</c> for a <c>Nullable&lt;T&gt;</c>.</summary>
+    public static ITypeSymbol Core(ITypeSymbol type) =>
+        type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } named ? named.TypeArguments[0] : type;
+
+    /// <summary>
+    /// A <c>Nullable&lt;T&gt;</c>, or a reference type declared nullable (<c>string?</c>). Unlike
+    /// <see cref="IsNullable"/>, a reference type without annotations isn't counted: it's read as it is.
+    /// </summary>
+    public static bool MayBeNull(ITypeSymbol type) =>
+        type.IsReferenceType ? type.NullableAnnotation == NullableAnnotation.Annotated : !ReferenceEquals(Core(type), type);
+
     public static CollectionShape Shape(ITypeSymbol type, out ITypeSymbol? item)
     {
         item = null;

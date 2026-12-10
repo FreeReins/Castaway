@@ -24,6 +24,12 @@ internal enum MemberKind
     /// <summary>A collection whose items convert as <see cref="Enum"/> does.</summary>
     EnumCollection,
 
+    /// <summary>A conversion the framework has: to and from text, or between dates and times.</summary>
+    Builtin,
+
+    /// <summary>A collection whose items convert as <see cref="Builtin"/> does.</summary>
+    BuiltinCollection,
+
     /// <summary>
     /// A constructor argument with no value, which an error has already reported. It gets the type's default value
     /// so the rest of the generated code still compiles.

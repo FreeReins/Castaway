@@ -27,8 +27,8 @@ internal static class EnumClassifier
         out EnumConversion? conversion)
     {
         conversion = null;
-        var fromCore = Core(from);
-        var toCore = Core(to);
+        var fromCore = TypeFacts.Core(from);
+        var toCore = TypeFacts.Core(to);
         if (!allowNullable && (!ReferenceEquals(fromCore, from) || !ReferenceEquals(toCore, to)))
         {
             return false;
@@ -43,7 +43,7 @@ internal static class EnumClassifier
             return false;
         }
 
-        if (MayBeNull(from) && !CanHoldNull(to))
+        if (TypeFacts.MayBeNull(from) && !TypeFacts.IsNullable(to))
         {
             diagnostics.Add(DiagnosticInfo.Create(Diagnostics.NullableToNonNullable, location, labels.From, labels.To));
             return true;
@@ -185,15 +185,4 @@ internal static class EnumClassifier
     /// <summary><c>Type.Name</c>, with <c>@</c> before a name that's a keyword.</summary>
     private static string Member(string typeName, string name) =>
         typeName + "." + (SyntaxFacts.GetKeywordKind(name) == SyntaxKind.None ? name : "@" + name);
-
-    /// <summary>The type, or <c>T</c> for a <c>Nullable&lt;T&gt;</c>.</summary>
-    private static ITypeSymbol Core(ITypeSymbol type) =>
-        type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } named ? named.TypeArguments[0] : type;
-
-    /// <summary>A <c>Nullable&lt;T&gt;</c>, or a string declared nullable (<c>string?</c>).</summary>
-    private static bool MayBeNull(ITypeSymbol type) =>
-        type.IsReferenceType ? type.NullableAnnotation == NullableAnnotation.Annotated : !ReferenceEquals(Core(type), type);
-
-    /// <summary>A <c>Nullable&lt;T&gt;</c>, or a string not declared non-nullable.</summary>
-    private static bool CanHoldNull(ITypeSymbol type) => TypeFacts.IsNullable(type);
 }
