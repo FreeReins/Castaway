@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Castaway.Model;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 
 namespace Castaway.Parsing;
 
@@ -33,12 +34,25 @@ internal static class TypeFacts
             ? type.NullableAnnotation != NullableAnnotation.NotAnnotated
             : type.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T;
 
-    /// <summary>True when <paramref name="source"/> may be null but <paramref name="destination"/> may not.</summary>
-    public static bool LosesNull(ITypeSymbol source, ITypeSymbol destination) =>
-        destination.IsReferenceType
-        && destination.NullableAnnotation == NullableAnnotation.NotAnnotated
-        && source.IsReferenceType
-        && source.NullableAnnotation == NullableAnnotation.Annotated;
+    /// <summary>
+    /// True when <paramref name="source"/> may be null but <paramref name="destination"/> may not: a reference type
+    /// declared nullable going to one that isn't, or a <c>Nullable&lt;T&gt;</c> going to a value type its
+    /// <c>T</c> converts to implicitly (<c>int?</c> to <c>int</c> or <c>long</c>).
+    /// </summary>
+    public static bool LosesNull(ITypeSymbol source, ITypeSymbol destination, CSharpCompilation compilation)
+    {
+        if (destination.IsReferenceType)
+        {
+            return destination.NullableAnnotation == NullableAnnotation.NotAnnotated
+                && source.IsReferenceType
+                && source.NullableAnnotation == NullableAnnotation.Annotated;
+        }
+
+        var core = Core(source);
+        return !ReferenceEquals(core, source)
+            && !IsNullable(destination)
+            && compilation.ClassifyConversion(core, destination).IsImplicit;
+    }
 
     /// <summary>The type, or <c>T</c> for a <c>Nullable&lt;T&gt;</c>.</summary>
     public static ITypeSymbol Core(ITypeSymbol type) =>
