@@ -165,6 +165,7 @@ error CAST001: Product.Sku has no match on ProductEntity. Add it there, or mark 
 | Different name | `[MapFrom(nameof(Source.Other))]` on either property |
 | Flattening | `CustomerName = source.Customer.Name`, and `CustomerAddressCity` from `Customer.Address.City`, for a property no other property matches. If `Customer` can be null, so must `CustomerName`, which then gets null. It works on either type, one way: the way back would need unflattening, so a two-way mapping needs a `Customer` to map back from, or `Direction` ([CAST015](#diagnostics)) |
 | Skip | `[MapIgnore]` on either property. On `Customer`, it also stops `CustomerName` being flattened from it |
+| Enums | Two different enums map by name: each value goes to the member with the same name, and when every name has the same number on both, it's a plain cast. A value missing from the destination is a build error ([CAST016](#diagnostics)). An enum maps to its name as a `string`, and a `string` to the member with that name (`Enum.Parse` for any other, which throws on an unknown name). Nullable enums and collections of enums work too, and projections write the conversion as `?:`, which Entity Framework Core turns into `CASE` |
 | Custom conversion | `[MapWith(typeof(Converters), nameof(Read), nameof(Write))]` on either property. `Read` converts from the class with `[MapsTo]` to its target, and `Write` converts back. Both are static methods, checked at compile time |
 | Init-only and `required` properties | Supported: the generated code uses object initializers |
 | Constructors and positional records | A type with no parameterless constructor is created through the constructor with the most parameters. Each parameter takes the property with the same name, ignoring case (`id` gets `Id`), so `record ProductDto(int Id, string Name)` works, as do `[property: MapFrom]` and `[MapWith]`. Properties the constructor doesn't set go in an object initializer |
@@ -266,6 +267,7 @@ Every problem is a build error with a message that says what to do.
 | CAST013 | A type mapped to has no parameterless constructor, and more than one with the most parameters |
 | CAST014 | A constructor parameter has no matching property on the other type, or its property is `[MapIgnore]` |
 | CAST015 | A property is only read by flattening, and the way back, which can't unflatten it, would leave it unset |
+| CAST016 | An enum member has no member with the same name on the enum it maps to |
 
 ## Seeing the generated code
 
@@ -325,7 +327,6 @@ update methods that keep the entities it tracks.
 
 These aren't supported yet, most useful first:
 
-- Enums of different types, by name, and enums to and from `string`
 - Built-in conversions: values to `string`, parsing strings back, `DateTime` to `DateOnly`
 - Nullable values into plain ones (`int?` to `int`), with a check like [CAST004](#diagnostics) for reference types
 - Mapping two types you don't own, such as a library type and a generated gRPC type, with
@@ -347,6 +348,9 @@ These aren't supported yet, most useful first:
 - Object graphs with cycles
 - Copying a type to itself (a deep clone)
 - Public fields as well as properties
+- A set of examples and revamped docs: small runnable projects for common uses (an ASP.NET Core API with Entity
+  Framework Core, a Blazor app, moving from AutoMapper), each showing the classes, the call and the code Castaway
+  writes side by side, so it's easy to see how it fits your project
 
 Run-time configuration is left out on purpose: everything is decided at compile time.
 

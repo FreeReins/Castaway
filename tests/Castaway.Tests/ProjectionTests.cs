@@ -143,6 +143,72 @@ public class ProjectionTests
     }
 
     [Test]
+    public async Task Entity_framework_converts_enums_in_the_query()
+    {
+        await Assert.That(GeneratorHarness.RunCheck("""
+            using System.Linq;
+            using Castaway;
+            using Microsoft.Data.Sqlite;
+            using Microsoft.EntityFrameworkCore;
+
+            public enum Status { Draft, Paid }
+            public enum StatusDto { Paid = 10, Draft = 20 }
+
+            [MapsTo(typeof(TicketDto), Direction = MapDirection.To)]
+            public class Ticket
+            {
+                [MapIgnore]
+                public int Id { get; set; }
+                public Status Status { get; set; }
+                public Status? Previous { get; set; }
+                public string Kind { get; set; } = "";
+            }
+
+            public class TicketDto
+            {
+                public StatusDto Status { get; set; }
+                public string? Previous { get; set; }
+                public Status Kind { get; set; }
+            }
+
+            public class TicketContext : DbContext
+            {
+                public TicketContext(DbContextOptions<TicketContext> options) : base(options) { }
+
+                public DbSet<Ticket> Tickets => Set<Ticket>();
+            }
+
+            public static class Check
+            {
+                public static string Run()
+                {
+                    using var connection = new SqliteConnection("Data Source=:memory:");
+                    connection.Open();
+                    var options = new DbContextOptionsBuilder<TicketContext>().UseSqlite(connection).Options;
+                    using var db = new TicketContext(options);
+                    db.Database.EnsureCreated();
+                    db.Tickets.Add(new Ticket { Status = Status.Paid, Previous = Status.Draft, Kind = "Paid" });
+                    db.Tickets.Add(new Ticket { Status = Status.Draft, Kind = "Draft" });
+                    db.SaveChanges();
+
+                    var filtered = db.Tickets.ProjectToTicketDto().Where(t => t.Status == StatusDto.Paid);
+                    var sql = filtered.ToQueryString();
+                    if (!sql.Contains("CASE"))
+                    {
+                        return "enum not converted in the query:\n" + sql;
+                    }
+
+                    var paid = filtered.Single();
+                    var all = db.Tickets.OrderBy(t => t.Id).ProjectToTicketDto().ToList();
+                    return paid.Previous == "Draft" && paid.Kind == Status.Paid && all[1].Status == StatusDto.Draft && all[1].Previous is null
+                        ? "ok"
+                        : $"{paid.Status} {paid.Previous} {paid.Kind} {all[1].Status} {all[1].Previous}\n{sql}";
+                }
+            }
+            """)).IsEqualTo("ok");
+    }
+
+    [Test]
     public async Task Leaves_out_projections_of_types_that_contain_themselves()
     {
         var run = GeneratorHarness.Run("""

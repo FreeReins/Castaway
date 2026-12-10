@@ -18,6 +18,7 @@ internal sealed class MappingEmitter
     private readonly GeneratorOptions options;
     private readonly CollectionHelpers helpers;
     private readonly UpdateWriter updates;
+    private readonly EnumHelpers enums = new();
 
     private MappingEmitter(EmitInput input)
     {
@@ -77,13 +78,14 @@ internal sealed class MappingEmitter
             WriteListMethod(planned);
         }
 
-        var projections = new ProjectionWriter(methods);
+        var projections = new ProjectionWriter(methods, enums);
         foreach (var planned in written)
         {
             projections.Write(code, planned);
         }
 
         helpers.WriteAll(code);
+        enums.WriteAll(code);
         updates.WriteAll(code);
         code.Close();
         if (model.Namespace is not null)
@@ -161,6 +163,7 @@ internal sealed class MappingEmitter
             IsArgument: false,
             CanUpdate: false,
             Converter: null,
+            Enum: null,
             SourceShape: CollectionShape.IEnumerable,
             DestinationShape: CollectionShape.List,
             SourceTypeName: TypeNames.Enumerable(from),
@@ -259,10 +262,19 @@ internal sealed class MappingEmitter
     /// <summary>The value of a member that isn't a plain read, before any null guard of a flattened path.</summary>
     private string? Converted(MemberMap member, string read)
     {
-
         if (member.Kind == MemberKind.Converter)
         {
             return $"{member.Converter}({read})";
+        }
+
+        if (member.Kind == MemberKind.Enum)
+        {
+            return enums.Convert(member, read);
+        }
+
+        if (member.Kind == MemberKind.EnumCollection)
+        {
+            return OrNull(member, read, $"{helpers.NameFor(member, enums.NameFor(member.Enum!))}({read})");
         }
 
         if (member.Kind == MemberKind.CopyCollection)

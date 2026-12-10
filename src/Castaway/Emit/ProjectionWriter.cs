@@ -10,18 +10,20 @@ namespace Castaway.Emit;
 /// objects are created inline rather than by calling their methods, which a provider couldn't translate,
 /// collections become <c>Select</c> and <c>ToList</c>, and null checks use <c>==</c>, since expression trees can't
 /// hold <c>?.</c> or <c>is</c>. [MapWith] converters are called as they are, which Entity Framework runs on the
-/// rows it reads.
+/// rows it reads. Enums convert inline (<see cref="EnumHelpers"/>).
 /// </summary>
 internal sealed class ProjectionWriter
 {
     private const string Enumerable = "global::System.Linq.Enumerable";
 
     private readonly MethodTable methods;
+    private readonly EnumHelpers enums;
     private int count;
 
-    public ProjectionWriter(MethodTable methods)
+    public ProjectionWriter(MethodTable methods, EnumHelpers enums)
     {
         this.methods = methods;
+        this.enums = enums;
     }
 
     /// <summary>
@@ -108,6 +110,8 @@ internal sealed class ProjectionWriter
             MemberKind.CopyCollection => OrNull(member, read, Build(member, read)),
             MemberKind.Nested => Nested(member, read, depth, path),
             MemberKind.NestedCollection => NestedCollection(member, read, depth, path),
+            MemberKind.Enum => enums.Project(member, read),
+            MemberKind.EnumCollection => EnumCollection(member, read, depth),
             _ => null,
         };
 
@@ -147,6 +151,15 @@ internal sealed class ProjectionWriter
 
         var selector = member.CheckItemNull ? $"{item} == null ? null : {created}" : created;
         var select = $"{Enumerable}.Select<{member.SourceItemName}, {member.DestinationItemName}>({read}, {item} => {selector})";
+        return OrNull(member, read, Build(member, select));
+    }
+
+    /// <summary><c>Enumerable.Select</c> with each item converted inline, so the provider can translate it.</summary>
+    private string EnumCollection(MemberMap member, string read, int depth)
+    {
+        var item = "item" + (depth + 1);
+        var converted = enums.Expression(member.Enum!, item);
+        var select = $"{Enumerable}.Select<{member.SourceItemName}, {member.DestinationItemName}>({read}, {item} => {converted})";
         return OrNull(member, read, Build(member, select));
     }
 

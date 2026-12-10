@@ -80,6 +80,11 @@ internal static class Diagnostics
         "Flattened property can't be mapped back",
         "{0}.{1} is flattened into {2}.{3}, but flattened values can't be unflattened yet, so mapping back from {2} would leave {0}.{1} unset. Set Direction = MapDirection.{4} on [MapsTo], or add a property named {1} to {2}.");
 
+    public static readonly DiagnosticDescriptor EnumMemberMissing = Error(
+        "CAST016",
+        "Enum member has no match",
+        "{0} has no member named {1}, so {2} can't be mapped to {3} by name. Add {1} to {0}, or convert the property with [MapWith].");
+
     private static DiagnosticDescriptor Error(string id, string title, string message) =>
         new(id, title, message, "Castaway", DiagnosticSeverity.Error, isEnabledByDefault: true);
 }
