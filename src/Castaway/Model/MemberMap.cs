@@ -10,6 +10,7 @@ namespace Castaway.Model;
 /// <c>set</c> accessor (not <c>init</c>), of the type the value converts to.
 /// </param>
 /// <param name="Converter">For <see cref="MemberKind.Converter"/>: the qualified static method.</param>
+/// <param name="Enum">For <see cref="MemberKind.Enum"/> and <see cref="MemberKind.EnumCollection"/>: how a value converts.</param>
 /// <param name="SourceShape">For collections: the kind of collection read.</param>
 /// <param name="DestinationShape">For collections: the kind of collection written.</param>
 /// <param name="SourceTypeName">For nested collections: the source collection type, as written in code.</param>
@@ -33,6 +34,7 @@ internal sealed record MemberMap(
     bool IsArgument,
     bool CanUpdate,
     string? Converter,
+    EnumConversion? Enum,
     CollectionShape SourceShape,
     CollectionShape DestinationShape,
     string? SourceTypeName,

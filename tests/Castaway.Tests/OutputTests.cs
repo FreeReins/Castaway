@@ -15,6 +15,7 @@ public class OutputTests
     [Arguments(nameof(Sources.Shapes))]
     [Arguments(nameof(Sources.Constructors))]
     [Arguments(nameof(Sources.Flattening))]
+    [Arguments(nameof(Sources.Enums))]
     public async Task Writes_the_expected_code(string name)
     {
         var source = (string)typeof(Sources).GetField(name)!.GetValue(null)!;
@@ -36,6 +37,47 @@ public class OutputTests
         await Assert.That(run.MappingText).DoesNotContain("CollectionsMarshal");
         await Assert.That(run.GeneratorDiagnostics).IsEmpty();
         await Assert.That(run.CompileDiagnostics).IsEmpty();
+    }
+
+    [Test]
+    public async Task Converts_enums_with_csharp_7_3_for_netstandard2_0()
+    {
+        var run = GeneratorHarness.Run(
+            """
+            using System.Collections.Generic;
+            using Castaway;
+
+            public enum Status { Draft, Paid }
+            public enum StatusDto { Paid = 1, Draft = 2 }
+            public enum Same { Draft, Paid }
+
+            [MapsTo(typeof(B))]
+            public class A
+            {
+                public Status Status { get; set; }
+                public Status? Previous { get; set; }
+                public Status Same { get; set; }
+                public Status Text { get; set; }
+                public Status? MaybeText { get; set; }
+                public List<Status> History { get; set; }
+            }
+
+            public class B
+            {
+                public StatusDto Status { get; set; }
+                public StatusDto? Previous { get; set; }
+                public Same Same { get; set; }
+                public string Text { get; set; }
+                public string MaybeText { get; set; }
+                public StatusDto[] History { get; set; }
+            }
+            """,
+            LanguageVersion.CSharp7_3,
+            netStandard: true);
+        await Assert.That(run.GeneratorDiagnostics).IsEmpty();
+        await Assert.That(run.CompileDiagnostics).IsEmpty();
+        await Assert.That(run.MappingText).Contains("Same = (global::Same)source.Same,");
+        await Assert.That(run.MappingText).Contains("MaybeText = source.MaybeText is null ? (global::Status?)null : MapEnum");
     }
 
     [Test]
