@@ -166,6 +166,7 @@ error CAST001: Product.Sku has no match on ProductEntity. Add it there, or mark 
 | Flattening | `CustomerName = source.Customer.Name`, and `CustomerAddressCity` from `Customer.Address.City`, for a property no other property matches. If `Customer` can be null, so must `CustomerName`, which then gets null. It works on either type, one way: the way back would need unflattening, so a two-way mapping needs a `Customer` to map back from, or `Direction` ([CAST015](#diagnostics)) |
 | Skip | `[MapIgnore]` on either property. On `Customer`, it also stops `CustomerName` being flattened from it |
 | Enums | Two different enums map by name: each value goes to the member with the same name, and when every name has the same number on both, it's a plain cast. A value missing from the destination is a build error ([CAST016](#diagnostics)). An enum maps to its name as a `string`, and a `string` to the member with that name (`Enum.Parse` for any other, which throws on an unknown name). Nullable enums and collections of enums work too, and projections write the conversion as `?:`, which Entity Framework Core turns into `CASE` |
+| Built-in conversions | Numbers, `bool`, `char`, `Guid`, `DateTime`, `DateTimeOffset`, `TimeSpan`, `DateOnly` and `TimeOnly` map to a `string` and back. The text never depends on the current culture: it's written with the invariant culture, in formats that read back to the same value (`2026-12-10T16:27:16.1230000Z` for a `DateTime`, every digit of a `double`), and read with `Parse`, which throws on text that isn't a value. `DateTime` maps to `DateOnly` (the time is dropped) and back (at midnight), and `TimeSpan` to `TimeOnly` and back. Nullable values and collections work too. In projections, Entity Framework runs the conversions on the rows it reads |
 | Custom conversion | `[MapWith(typeof(Converters), nameof(Read), nameof(Write))]` on either property. `Read` converts from the class with `[MapsTo]` to its target, and `Write` converts back. Both are static methods, checked at compile time |
 | Init-only and `required` properties | Supported: the generated code uses object initializers |
 | Constructors and positional records | A type with no parameterless constructor is created through the constructor with the most parameters. Each parameter takes the property with the same name, ignoring case (`id` gets `Id`), so `record ProductDto(int Id, string Name)` works, as do `[property: MapFrom]` and `[MapWith]`. Properties the constructor doesn't set go in an object initializer |
@@ -327,7 +328,6 @@ update methods that keep the entities it tracks.
 
 These aren't supported yet, most useful first:
 
-- Built-in conversions: values to `string`, parsing strings back, `DateTime` to `DateOnly`
 - Nullable values into plain ones (`int?` to `int`), with a check like [CAST004](#diagnostics) for reference types
 - Mapping two types you don't own, such as a library type and a generated gRPC type, with
   `[assembly: MapsTo(typeof(A), typeof(B))]`

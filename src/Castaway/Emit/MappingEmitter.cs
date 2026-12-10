@@ -19,6 +19,7 @@ internal sealed class MappingEmitter
     private readonly CollectionHelpers helpers;
     private readonly UpdateWriter updates;
     private readonly EnumHelpers enums = new();
+    private readonly BuiltinHelpers builtins = new();
 
     private MappingEmitter(EmitInput input)
     {
@@ -86,6 +87,7 @@ internal sealed class MappingEmitter
 
         helpers.WriteAll(code);
         enums.WriteAll(code);
+        builtins.WriteAll(code);
         updates.WriteAll(code);
         code.Close();
         if (model.Namespace is not null)
@@ -164,6 +166,7 @@ internal sealed class MappingEmitter
             CanUpdate: false,
             Converter: null,
             Enum: null,
+            Builtin: null,
             SourceShape: CollectionShape.IEnumerable,
             DestinationShape: CollectionShape.List,
             SourceTypeName: TypeNames.Enumerable(from),
@@ -275,6 +278,16 @@ internal sealed class MappingEmitter
         if (member.Kind == MemberKind.EnumCollection)
         {
             return OrNull(member, read, $"{helpers.NameFor(member, enums.NameFor(member.Enum!))}({read})");
+        }
+
+        if (member.Kind == MemberKind.Builtin)
+        {
+            return BuiltinHelpers.Convert(member, read, "is null");
+        }
+
+        if (member.Kind == MemberKind.BuiltinCollection)
+        {
+            return OrNull(member, read, $"{helpers.NameFor(member, builtins.NameFor(member.Builtin!))}({read})");
         }
 
         if (member.Kind == MemberKind.CopyCollection)
