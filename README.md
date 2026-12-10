@@ -171,7 +171,7 @@ error CAST001: Product.Sku has no match on ProductEntity. Add it there, or mark 
 | Init-only and `required` properties | Supported: the generated code uses object initializers |
 | Constructors and positional records | A type with no parameterless constructor is created through the constructor with the most parameters. Each parameter takes the property with the same name, ignoring case (`id` gets `Id`), so `record ProductDto(int Id, string Name)` works, as do `[property: MapFrom]` and `[MapWith]`. Properties the constructor doesn't set go in an object initializer |
 | Inherited properties | Included |
-| Nullable reference types | Checked: a value that can be null won't go into a property that can't hold it ([CAST004](#diagnostics)) |
+| Nullable reference and value types | Checked: a value that can be null won't go into a property that can't hold it ([CAST004](#diagnostics)), whether it's a `string?` going to a `string` or an `int?` going to an `int`. Make the destination nullable, or say what null becomes with `[MapWith]` |
 
 The generator writes the attributes into your project. If two projects that share internals both use Castaway,
 define `CASTAWAY_NO_ATTRIBUTES` in one of them.
@@ -328,7 +328,6 @@ update methods that keep the entities it tracks.
 
 These aren't supported yet, most useful first:
 
-- Nullable values into plain ones (`int?` to `int`), with a check like [CAST004](#diagnostics) for reference types
 - Mapping two types you don't own, such as a library type and a generated gRPC type, with
   `[assembly: MapsTo(typeof(A), typeof(B))]`
 - Unflattening (`CustomerName` back to `Customer.Name`), so flattening works both ways

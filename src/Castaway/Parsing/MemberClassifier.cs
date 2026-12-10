@@ -68,7 +68,7 @@ internal static class MemberClassifier
 
         var from = request.From.Type;
         var to = request.ToValueType;
-        if (TypeFacts.LosesNull(from, to))
+        if (TypeFacts.LosesNull(from, to, compilation))
         {
             diagnostics.Add(DiagnosticInfo.Create(Diagnostics.NullableToNonNullable, location, request.FromLabel, request.ToLabel));
             return null;
@@ -78,7 +78,7 @@ internal static class MemberClassifier
         var destinationShape = TypeFacts.Shape(to, out var destinationItem);
         if (sourceShape != CollectionShape.None && TypeFacts.IsWritable(destinationShape))
         {
-            if (TypeFacts.LosesNull(sourceItem!, destinationItem!))
+            if (TypeFacts.LosesNull(sourceItem!, destinationItem!, compilation))
             {
                 diagnostics.Add(DiagnosticInfo.Create(
                     Diagnostics.NullableToNonNullable, location, $"An item of {request.FromLabel}", $"an item of {request.ToLabel}"));
