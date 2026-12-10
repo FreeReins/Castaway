@@ -28,8 +28,11 @@ internal static class AttributeSource
                 From = 2,
             }
 
-            /// <summary>Generates mapping methods between this class and the target type.</summary>
-            [global::System.AttributeUsage(global::System.AttributeTargets.Class, AllowMultiple = true, Inherited = false)]
+            /// <summary>
+            /// Generates mapping methods between this class and the target type. On the assembly, it names both types,
+            /// for types you can't put an attribute on: <c>[assembly: MapsTo(typeof(Source), typeof(Target))]</c>.
+            /// </summary>
+            [global::System.AttributeUsage(global::System.AttributeTargets.Class | global::System.AttributeTargets.Assembly, AllowMultiple = true, Inherited = false)]
             [global::System.Diagnostics.Conditional("CASTAWAY_USAGES")]
             internal sealed class MapsToAttribute : global::System.Attribute
             {
@@ -38,6 +41,19 @@ internal static class AttributeSource
                 {
                     Target = target;
                 }
+
+                /// <summary>
+                /// Generates mapping methods between <paramref name="source"/> and <paramref name="target"/>. Use it on the
+                /// assembly, for types you don't own.
+                /// </summary>
+                public MapsToAttribute(global::System.Type source, global::System.Type target)
+                {
+                    Source = source;
+                    Target = target;
+                }
+
+                /// <summary>The type to map from, when the attribute is on the assembly; null on a class.</summary>
+                public global::System.Type Source { get; }
 
                 /// <summary>The type to map to and from.</summary>
                 public global::System.Type Target { get; }

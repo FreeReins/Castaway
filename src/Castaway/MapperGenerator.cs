@@ -8,7 +8,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 namespace Castaway;
 
 /// <summary>
-/// Writes mapping methods for every class with <c>[MapsTo]</c>. Each class is read into a cacheable model. The
+/// Writes mapping methods for every class with <c>[MapsTo]</c>, and every type named first in
+/// <c>[assembly: MapsTo]</c>. Each type is read into a cacheable model. The
 /// code for one class depends only on its own model and on the methods of other classes that it calls, so an edit
 /// rewrites only the files it affects. Diagnostics come from a separate output that keeps source locations, so
 /// moving lines updates them without rewriting any file.
@@ -20,10 +21,16 @@ public sealed class MapperGenerator : IIncrementalGenerator
     {
         context.RegisterPostInitializationOutput(static output => output.AddSource(AttributeSource.HintName, AttributeSource.Text));
 
-        var mappings = context.SyntaxProvider
-            .ForAttributeWithMetadataName(KnownNames.MapsTo, static (node, _) => node is TypeDeclarationSyntax, static (syntax, token) => MappingParser.Parse(syntax, token))
-            .Where(static model => model is not null)
-            .Select(static (model, _) => model!)
+        var found = context.SyntaxProvider
+            .ForAttributeWithMetadataName(
+                KnownNames.MapsTo,
+                static (node, _) => node is TypeDeclarationSyntax or CompilationUnitSyntax,
+                static (syntax, token) => syntax.TargetNode is CompilationUnitSyntax
+                    ? AssemblyMappingParser.Parse(syntax, token)
+                    : ParseResult.Of(MappingParser.Parse(syntax, token)));
+
+        var mappings = found
+            .SelectMany(static (result, _) => result.Models)
             .WithTrackingName(TrackingNames.Mappings);
 
         var emitModels = mappings
@@ -61,6 +68,13 @@ public sealed class MapperGenerator : IIncrementalGenerator
 
         context.RegisterSourceOutput(inputs, static (output, input) => Write(output, input));
         context.RegisterSourceOutput(checks, static (output, input) => MappingChecks.Run(input).ForEach(output.ReportDiagnostic));
+        context.RegisterSourceOutput(found, static (output, result) =>
+        {
+            foreach (var diagnostic in result.Diagnostics)
+            {
+                output.ReportDiagnostic(diagnostic.ToDiagnostic());
+            }
+        });
     }
 
     private static void Write(SourceProductionContext output, EmitInput input)

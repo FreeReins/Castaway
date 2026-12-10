@@ -7,7 +7,11 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Castaway.Parsing;
 
-/// <summary>Reads a class with <c>[MapsTo]</c> into a <see cref="MappingModel"/>.</summary>
+/// <summary>
+/// Reads a class with <c>[MapsTo]</c> into a <see cref="MappingModel"/>. The class's model also takes every
+/// <c>[assembly: MapsTo]</c> that maps from it, so a type gets one model and one file however its mappings are
+/// declared.
+/// </summary>
 internal static class MappingParser
 {
     /// <summary>
@@ -17,17 +21,46 @@ internal static class MappingParser
     public static MappingModel? Parse(GeneratorAttributeSyntaxContext context, CancellationToken token)
     {
         var source = (INamedTypeSymbol)context.TargetSymbol;
-        var attributes = MapsToAttributes(source);
-        if (!IsFirstPart(context.TargetNode, attributes))
+        var onClass = MapsToReader.On(source);
+        if (!IsFirstPart(context.TargetNode, onClass))
         {
             return null;
         }
 
         var compilation = (CSharpCompilation)context.SemanticModel.Compilation;
-        var diagnostics = new List<DiagnosticInfo>();
-        var pairs = new List<PairModel>();
         var location = LocationInfo.From(((TypeDeclarationSyntax)context.TargetNode).Identifier.GetLocation());
+        var diagnostics = new List<DiagnosticInfo>();
+        var attributes = new List<AttributeData>();
+        foreach (var attribute in onClass)
+        {
+            if (MapsToReader.NamesSource(attribute))
+            {
+                diagnostics.Add(DiagnosticInfo.Create(Diagnostics.ClassTakesOneType, MapsToReader.LocationOf(attribute) ?? location, source.Name));
+            }
+            else
+            {
+                attributes.Add(attribute);
+            }
+        }
 
+        attributes.AddRange(MapsToReader.ForSource(MapsToReader.On(compilation.Assembly), source));
+        return Build(source, attributes, location, compilation, diagnostics, token);
+    }
+
+    /// <summary>True when <paramref name="type"/> is declared in this compilation with <c>[MapsTo]</c> on it.</summary>
+    public static bool HasClassAttribute(INamedTypeSymbol type, Compilation compilation) =>
+        SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, compilation.Assembly) && MapsToReader.On(type).Count > 0;
+
+    /// <summary>The model for <paramref name="source"/> with one pair per attribute in <paramref name="attributes"/>.</summary>
+    public static MappingModel Build(
+        INamedTypeSymbol source,
+        List<AttributeData> attributes,
+        LocationInfo? location,
+        CSharpCompilation compilation,
+        List<DiagnosticInfo> diagnostics,
+        CancellationToken token)
+    {
+        var pairs = new List<PairModel>();
         var chain = new List<string>();
         for (var current = source; current is not null; current = current.ContainingType)
         {
@@ -46,9 +79,9 @@ internal static class MappingParser
             foreach (var attribute in attributes)
             {
                 token.ThrowIfCancellationRequested();
-                if (AttributeReader.Argument(attribute, 0) is INamedTypeSymbol { TypeKind: not TypeKind.Error } target)
+                if (MapsToReader.Target(attribute) is { } target)
                 {
-                    var targetLocation = LocationInfo.From(attribute.ApplicationSyntaxReference?.GetSyntax().GetLocation()) ?? location;
+                    var targetLocation = MapsToReader.LocationOf(attribute) ?? location;
                     if (Check(target, targetLocation, diagnostics, ref isPublic))
                     {
                         pairs.Add(PairBuilder.Build(source, target, attribute, compilation, diagnostics));
@@ -67,20 +100,6 @@ internal static class MappingParser
             new EquatableArray<PairModel>([.. pairs]),
             new EquatableArray<DiagnosticInfo>([.. diagnostics]),
             location);
-    }
-
-    private static List<AttributeData> MapsToAttributes(INamedTypeSymbol source)
-    {
-        var result = new List<AttributeData>();
-        foreach (var attribute in source.GetAttributes())
-        {
-            if (TypeFacts.IsNamed(attribute.AttributeClass, KnownNames.MapsTo))
-            {
-                result.Add(attribute);
-            }
-        }
-
-        return result;
     }
 
     private static bool IsFirstPart(SyntaxNode node, List<AttributeData> attributes)

@@ -17,6 +17,7 @@ public class OutputTests
     [Arguments(nameof(Sources.Flattening))]
     [Arguments(nameof(Sources.Enums))]
     [Arguments(nameof(Sources.Conversions))]
+    [Arguments(nameof(Sources.External))]
     public async Task Writes_the_expected_code(string name)
     {
         var source = (string)typeof(Sources).GetField(name)!.GetValue(null)!;

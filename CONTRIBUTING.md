@@ -16,17 +16,20 @@ dotnet run --project samples/Castaway.Sample
 
 ```
 src/Castaway/
-  MapperGenerator.cs     the pipeline: find [MapsTo] classes, read each into a model, then write code and report problems
+  MapperGenerator.cs     the pipeline: find [MapsTo] classes and [assembly: MapsTo] files, read each type into a model,
+                         then write code and report problems
   AttributeSource.cs     the attributes, written into each project that uses the package
   Diagnostics.cs         every CAST diagnostic
   Model/                 equatable records passed between pipeline steps (no symbols, so steps cache)
-  Parsing/               symbols to models: PropertyLinker pairs properties, MemberClassifier decides how each is filled
+  Parsing/               symbols to models: MappingParser reads a class, AssemblyMappingParser the assembly attributes in
+                         a file, PropertyLinker pairs properties, MemberClassifier decides how each is filled
   Emit/                  models to code: MappingEmitter writes a class, CollectionHelpers writes the item loops,
                          UpdateWriter updates nested objects in place, ProjectionWriter writes IQueryable
                          projections, MappingChecks reports what the code leaves out
 ```
 
-Reading happens once per class with `[MapsTo]`. Each model then feeds two outputs:
+Reading happens once per type: a class with `[MapsTo]` also takes the `[assembly: MapsTo]` attributes that map from
+it, and any other type is read in the file with its first assembly attribute. Each model then feeds two outputs:
 
 - **Code.** The model without source locations (`MappingModel.ForEmit`), plus only the methods it calls from other
   mappings, and the ones those call in turn, which projections write inline (`MethodTable.Slice` of the table every
