@@ -7,9 +7,11 @@ namespace Castaway.Tests;
 public class CachingTests
 {
     [Test]
-    public async Task An_unrelated_edit_leaves_every_step_cached()
+    [Arguments(nameof(Sources.Nested))]
+    [Arguments(nameof(Sources.External))]
+    public async Task An_unrelated_edit_leaves_every_step_cached(string name)
     {
-        var compilation = GeneratorHarness.Compilation(Sources.Nested);
+        var compilation = GeneratorHarness.Compilation((string)typeof(Sources).GetField(name)!.GetValue(null)!);
         var driver = GeneratorHarness.Driver().RunGenerators(compilation);
 
         var edited = compilation.AddSyntaxTrees(CSharpSyntaxTree.ParseText(

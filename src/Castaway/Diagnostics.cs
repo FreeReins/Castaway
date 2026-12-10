@@ -85,6 +85,16 @@ internal static class Diagnostics
         "Enum member has no match",
         "{0} has no member named {1}, so {2} can't be mapped to {3} by name. Add {1} to {0}, or convert the property with [MapWith].");
 
+    public static readonly DiagnosticDescriptor AssemblyNeedsTwoTypes = Error(
+        "CAST017",
+        "[assembly: MapsTo] names one type",
+        "[assembly: MapsTo] names one type, but on the assembly it needs two: the type to map from, then the type to map to. Add the other type, or put [MapsTo] on the class to map from instead.");
+
+    public static readonly DiagnosticDescriptor ClassTakesOneType = Error(
+        "CAST018",
+        "[MapsTo] on a class names two types",
+        "[MapsTo] on {0} names two types, but on a class it takes only the type to map to, since {0} is the type mapped from. Remove the first type, or move the attribute to the assembly.");
+
     private static DiagnosticDescriptor Error(string id, string title, string message) =>
         new(id, title, message, "Castaway", DiagnosticSeverity.Error, isEnabledByDefault: true);
 }

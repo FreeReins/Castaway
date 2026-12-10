@@ -158,6 +158,7 @@ error CAST001: Product.Sku has no match on ProductEntity. Add it there, or mark 
 | Updating an existing object | Every method has an overload that sets the properties of an object you already have, such as an entity Entity Framework tracks: `request.ToProductEntity(entity)`. It sets every property with a `set` accessor. Properties set only through the constructor or `init` keep their values, and structs and records of `init` properties get no overload. Nested objects are updated in place, so Entity Framework keeps tracking them: see the next row |
 | Updating nested objects and collections in place | A nested object the destination already has is updated with its own overload, and created only when it's null. A collection of mapped objects (`List<T>`, `IList<T>`, `ICollection<T>`, `HashSet<T>`, `ISet<T>`) keeps its items: they're matched by key, the way Entity Framework Core finds one (the property with `[Key]`, otherwise `Id` or `<Type>Id`, inherited ones too). A matched item is updated, a new one is added and one the source no longer has is removed, so the context sees exactly what changed. With no key, a list's items are matched by position. Arrays, read-only collections and collections of plain values are replaced |
 | `IQueryable` projections | Every method has a `Project` version: `db.Products.ProjectToProductDto()` takes an `IQueryable<Product>` and selects a `ProductDto` inside the query, so Entity Framework Core reads only the columns the DTO needs, and joins what it flattens or nests. The selector is an expression tree written out in full: nested objects are created inline and collections become `Select(...).ToList()`. `[MapWith]` converters are called as they are, which Entity Framework runs on the rows it reads. A type that contains itself (`Node.Children`) gets no projection, since it would have to be written out forever. With custom names, `ToContract` gets `ProjectToContract` |
+| Types you don't own | `[assembly: MapsTo(typeof(OrderReply), typeof(Order))]` maps a library's or a generated gRPC client's type, which can't have the attribute, and works with the other settings (`ToMethod`, `Direction`). The class `OrderReplyMapping` is written in `OrderReply`'s namespace, as it would be beside the type. Its properties are matched by name, since `[MapFrom]`, `[MapIgnore]` and `[MapWith]` can only go on your own type's side |
 | One direction only | `[MapsTo(typeof(T), Direction = MapDirection.To)]` (or `MapDirection.From`) |
 | Same name, same type | `X = source.X`. Implicit conversions (`int` to `long`, a class to its base) work too |
 | Collections of plain values | Copied, never shared. Reads any `IEnumerable<T>`; writes `T[]`, `List<T>`, `IList<T>`, `ICollection<T>`, `IEnumerable<T>`, `IReadOnlyList<T>`, `IReadOnlyCollection<T>`, `HashSet<T>`, `ISet<T>` |
@@ -269,6 +270,8 @@ Every problem is a build error with a message that says what to do.
 | CAST014 | A constructor parameter has no matching property on the other type, or its property is `[MapIgnore]` |
 | CAST015 | A property is only read by flattening, and the way back, which can't unflatten it, would leave it unset |
 | CAST016 | An enum member has no member with the same name on the enum it maps to |
+| CAST017 | `[assembly: MapsTo]` names one type instead of two |
+| CAST018 | `[MapsTo]` on a class names two types instead of one |
 
 ## Seeing the generated code
 
@@ -328,8 +331,6 @@ update methods that keep the entities it tracks.
 
 These aren't supported yet, most useful first:
 
-- Mapping two types you don't own, such as a library type and a generated gRPC type, with
-  `[assembly: MapsTo(typeof(A), typeof(B))]`
 - Unflattening (`CustomerName` back to `Customer.Name`), so flattening works both ways
 - Flattening paths named in `[MapFrom]` (`Customer.Name`), for names that don't spell the path
 - Derived types: a property declared as a base class mapped by the type its value actually has
