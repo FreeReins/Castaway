@@ -3,6 +3,294 @@
 
 namespace Shop
 {
+    /// <summary>Maps Account to and from other types. Written by Castaway.</summary>
+    [global::System.CodeDom.Compiler.GeneratedCode("Castaway", "{version}")]
+    [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
+    public static class AccountMapping
+    {
+        /// <summary>Creates a <see cref="global::Shop.AccountDto"/> from <paramref name="source"/>.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static global::Shop.AccountDto ToAccountDto(this global::Shop.Account source)
+        {
+            return new global::Shop.AccountDto
+            {
+                Id = source.Id,
+                OwnerName = source.Owner.Name,
+                OwnerAddressCity = source.Owner.Address.City,
+                OwnerAddressZip = global::Shop.Codes.Zip(source.Owner.Address.Zip),
+                OwnerHomeX = source.Owner.Home.X,
+            };
+        }
+
+        /// <summary>Sets the properties of <paramref name="destination"/> from <paramref name="source"/>.</summary>
+        public static void ToAccountDto(this global::Shop.Account source, global::Shop.AccountDto destination)
+        {
+            destination.Id = source.Id;
+            destination.OwnerName = source.Owner.Name;
+            destination.OwnerAddressCity = source.Owner.Address.City;
+            destination.OwnerAddressZip = global::Shop.Codes.Zip(source.Owner.Address.Zip);
+            destination.OwnerHomeX = source.Owner.Home.X;
+        }
+
+        /// <summary>Creates a <see cref="global::Shop.Account"/> from <paramref name="source"/>.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static global::Shop.Account ToAccount(this global::Shop.AccountDto source)
+        {
+            return new global::Shop.Account
+            {
+                Id = source.Id,
+                Owner = new global::Shop.Person
+                {
+                    Name = source.OwnerName,
+                    Address = new global::Shop.Address
+                    {
+                        City = source.OwnerAddressCity,
+                        Zip = global::Shop.Codes.ParseZip(source.OwnerAddressZip),
+                    },
+                    Home = new global::Shop.Point
+                    {
+                        X = source.OwnerHomeX,
+                    },
+                },
+            };
+        }
+
+        /// <summary>Sets the properties of <paramref name="destination"/> from <paramref name="source"/>.</summary>
+        public static void ToAccount(this global::Shop.AccountDto source, global::Shop.Account destination)
+        {
+            destination.Id = source.Id;
+            if (destination.Owner is null)
+            {
+                destination.Owner = new global::Shop.Person
+                {
+                    Name = source.OwnerName,
+                    Address = new global::Shop.Address
+                    {
+                        City = source.OwnerAddressCity,
+                        Zip = global::Shop.Codes.ParseZip(source.OwnerAddressZip),
+                    },
+                    Home = new global::Shop.Point
+                    {
+                        X = source.OwnerHomeX,
+                    },
+                };
+            }
+            else
+            {
+                destination.Owner.Name = source.OwnerName;
+                if (destination.Owner.Address is null)
+                {
+                    destination.Owner.Address = new global::Shop.Address
+                    {
+                        City = source.OwnerAddressCity,
+                        Zip = global::Shop.Codes.ParseZip(source.OwnerAddressZip),
+                    };
+                }
+                else
+                {
+                    destination.Owner.Address.City = source.OwnerAddressCity;
+                    destination.Owner.Address.Zip = global::Shop.Codes.ParseZip(source.OwnerAddressZip);
+                }
+                destination.Owner.Home = new global::Shop.Point
+                {
+                    X = source.OwnerHomeX,
+                };
+            }
+        }
+
+        /// <summary>Creates a <see cref="global::Shop.AccountDto"/> from each item of <paramref name="source"/>, in order.</summary>
+        public static global::System.Collections.Generic.List<global::Shop.AccountDto> ToAccountDtoList(this global::System.Collections.Generic.IEnumerable<global::Shop.Account> source)
+        {
+            return MapCollection1(source);
+        }
+
+        /// <summary>Creates a <see cref="global::Shop.Account"/> from each item of <paramref name="source"/>, in order.</summary>
+        public static global::System.Collections.Generic.List<global::Shop.Account> ToAccountList(this global::System.Collections.Generic.IEnumerable<global::Shop.AccountDto> source)
+        {
+            return MapCollection2(source);
+        }
+
+        /// <summary>
+        /// Selects a <see cref="global::Shop.AccountDto"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Shop.AccountDto> ProjectToAccountDto(this global::System.Linq.IQueryable<global::Shop.Account> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection1);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Shop.Account, global::Shop.AccountDto>> Projection1 =
+            source => new global::Shop.AccountDto
+            {
+                Id = source.Id,
+                OwnerName = source.Owner.Name,
+                OwnerAddressCity = source.Owner.Address.City,
+                OwnerAddressZip = global::Shop.Codes.Zip(source.Owner.Address.Zip),
+                OwnerHomeX = source.Owner.Home.X,
+            };
+
+        /// <summary>
+        /// Selects a <see cref="global::Shop.Account"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Shop.Account> ProjectToAccount(this global::System.Linq.IQueryable<global::Shop.AccountDto> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection2);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Shop.AccountDto, global::Shop.Account>> Projection2 =
+            source => new global::Shop.Account
+            {
+                Id = source.Id,
+                Owner = new global::Shop.Person
+                {
+                    Name = source.OwnerName,
+                    Address = new global::Shop.Address
+                    {
+                        City = source.OwnerAddressCity,
+                        Zip = global::Shop.Codes.ParseZip(source.OwnerAddressZip),
+                    },
+                    Home = new global::Shop.Point
+                    {
+                        X = source.OwnerHomeX,
+                    },
+                },
+            };
+
+        private static global::System.Collections.Generic.List<global::Shop.AccountDto> MapCollection1(global::System.Collections.Generic.IEnumerable<global::Shop.Account> source)
+        {
+            if (source is global::System.Collections.Generic.List<global::Shop.Account> list)
+            {
+                return MapCollection3(list);
+            }
+            if (source is global::Shop.Account[] array)
+            {
+                return MapCollection4(array);
+            }
+            if (global::System.Linq.Enumerable.TryGetNonEnumeratedCount(source, out var count))
+            {
+                var result = new global::System.Collections.Generic.List<global::Shop.AccountDto>(count);
+                global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+                var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+                var i = 0;
+                foreach (var item in source)
+                {
+                    target[i] = global::Shop.AccountMapping.ToAccountDto(item);
+                    i++;
+                }
+                return result;
+            }
+            else
+            {
+                var result = new global::System.Collections.Generic.List<global::Shop.AccountDto>();
+                foreach (var item in source)
+                {
+                    result.Add(global::Shop.AccountMapping.ToAccountDto(item));
+                }
+                return result;
+            }
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.Account> MapCollection2(global::System.Collections.Generic.IEnumerable<global::Shop.AccountDto> source)
+        {
+            if (source is global::System.Collections.Generic.List<global::Shop.AccountDto> list)
+            {
+                return MapCollection5(list);
+            }
+            if (source is global::Shop.AccountDto[] array)
+            {
+                return MapCollection6(array);
+            }
+            if (global::System.Linq.Enumerable.TryGetNonEnumeratedCount(source, out var count))
+            {
+                var result = new global::System.Collections.Generic.List<global::Shop.Account>(count);
+                global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+                var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+                var i = 0;
+                foreach (var item in source)
+                {
+                    target[i] = global::Shop.AccountMapping.ToAccount(item);
+                    i++;
+                }
+                return result;
+            }
+            else
+            {
+                var result = new global::System.Collections.Generic.List<global::Shop.Account>();
+                foreach (var item in source)
+                {
+                    result.Add(global::Shop.AccountMapping.ToAccount(item));
+                }
+                return result;
+            }
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.AccountDto> MapCollection3(global::System.Collections.Generic.List<global::Shop.Account> source)
+        {
+            var count = source.Count;
+            var result = new global::System.Collections.Generic.List<global::Shop.AccountDto>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            var items = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(source);
+            for (var i = 0; i < items.Length; i++)
+            {
+                var item = items[i];
+                target[i] = global::Shop.AccountMapping.ToAccountDto(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.AccountDto> MapCollection4(global::Shop.Account[] source)
+        {
+            var count = source.Length;
+            var result = new global::System.Collections.Generic.List<global::Shop.AccountDto>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            for (var i = 0; i < source.Length; i++)
+            {
+                var item = source[i];
+                target[i] = global::Shop.AccountMapping.ToAccountDto(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.Account> MapCollection5(global::System.Collections.Generic.List<global::Shop.AccountDto> source)
+        {
+            var count = source.Count;
+            var result = new global::System.Collections.Generic.List<global::Shop.Account>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            var items = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(source);
+            for (var i = 0; i < items.Length; i++)
+            {
+                var item = items[i];
+                target[i] = global::Shop.AccountMapping.ToAccount(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.Account> MapCollection6(global::Shop.AccountDto[] source)
+        {
+            var count = source.Length;
+            var result = new global::System.Collections.Generic.List<global::Shop.Account>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            for (var i = 0; i < source.Length; i++)
+            {
+                var item = source[i];
+                target[i] = global::Shop.AccountMapping.ToAccount(item);
+            }
+            return result;
+        }
+    }
+}
+
+// ----
+// <auto-generated/>
+#nullable enable
+
+namespace Shop
+{
     /// <summary>Maps Address to and from other types. Written by Castaway.</summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Castaway", "{version}")]
     [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
@@ -210,6 +498,220 @@ namespace Shop
             {
                 var item = source[i];
                 target[i] = global::Shop.AddressMapping.ToAddress(item);
+            }
+            return result;
+        }
+    }
+}
+
+// ----
+// <auto-generated/>
+#nullable enable
+
+namespace Shop
+{
+    /// <summary>Maps ContractDto to and from other types. Written by Castaway.</summary>
+    [global::System.CodeDom.Compiler.GeneratedCode("Castaway", "{version}")]
+    [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
+    public static class ContractDtoMapping
+    {
+        /// <summary>Creates a <see cref="global::Shop.Contract"/> from <paramref name="source"/>.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static global::Shop.Contract ToContract(this global::Shop.ContractDto source)
+        {
+            return new global::Shop.Contract(
+                source.Number,
+                new global::Shop.Person
+                {
+                    Name = source.OwnerName,
+                });
+        }
+
+        /// <summary>Creates a <see cref="global::Shop.ContractDto"/> from <paramref name="source"/>.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static global::Shop.ContractDto ToContractDto(this global::Shop.Contract source)
+        {
+            return new global::Shop.ContractDto
+            {
+                Number = source.Number,
+                OwnerName = source.Owner.Name,
+            };
+        }
+
+        /// <summary>Sets the properties of <paramref name="destination"/> from <paramref name="source"/>.</summary>
+        public static void ToContractDto(this global::Shop.Contract source, global::Shop.ContractDto destination)
+        {
+            destination.Number = source.Number;
+            destination.OwnerName = source.Owner.Name;
+        }
+
+        /// <summary>Creates a <see cref="global::Shop.Contract"/> from each item of <paramref name="source"/>, in order.</summary>
+        public static global::System.Collections.Generic.List<global::Shop.Contract> ToContractList(this global::System.Collections.Generic.IEnumerable<global::Shop.ContractDto> source)
+        {
+            return MapCollection1(source);
+        }
+
+        /// <summary>Creates a <see cref="global::Shop.ContractDto"/> from each item of <paramref name="source"/>, in order.</summary>
+        public static global::System.Collections.Generic.List<global::Shop.ContractDto> ToContractDtoList(this global::System.Collections.Generic.IEnumerable<global::Shop.Contract> source)
+        {
+            return MapCollection2(source);
+        }
+
+        /// <summary>
+        /// Selects a <see cref="global::Shop.Contract"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Shop.Contract> ProjectToContract(this global::System.Linq.IQueryable<global::Shop.ContractDto> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection1);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Shop.ContractDto, global::Shop.Contract>> Projection1 =
+            source => new global::Shop.Contract(
+                source.Number,
+                new global::Shop.Person
+                {
+                    Name = source.OwnerName,
+                });
+
+        /// <summary>
+        /// Selects a <see cref="global::Shop.ContractDto"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Shop.ContractDto> ProjectToContractDto(this global::System.Linq.IQueryable<global::Shop.Contract> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection2);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Shop.Contract, global::Shop.ContractDto>> Projection2 =
+            source => new global::Shop.ContractDto
+            {
+                Number = source.Number,
+                OwnerName = source.Owner.Name,
+            };
+
+        private static global::System.Collections.Generic.List<global::Shop.Contract> MapCollection1(global::System.Collections.Generic.IEnumerable<global::Shop.ContractDto> source)
+        {
+            if (source is global::System.Collections.Generic.List<global::Shop.ContractDto> list)
+            {
+                return MapCollection3(list);
+            }
+            if (source is global::Shop.ContractDto[] array)
+            {
+                return MapCollection4(array);
+            }
+            if (global::System.Linq.Enumerable.TryGetNonEnumeratedCount(source, out var count))
+            {
+                var result = new global::System.Collections.Generic.List<global::Shop.Contract>(count);
+                global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+                var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+                var i = 0;
+                foreach (var item in source)
+                {
+                    target[i] = global::Shop.ContractDtoMapping.ToContract(item);
+                    i++;
+                }
+                return result;
+            }
+            else
+            {
+                var result = new global::System.Collections.Generic.List<global::Shop.Contract>();
+                foreach (var item in source)
+                {
+                    result.Add(global::Shop.ContractDtoMapping.ToContract(item));
+                }
+                return result;
+            }
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.ContractDto> MapCollection2(global::System.Collections.Generic.IEnumerable<global::Shop.Contract> source)
+        {
+            if (source is global::System.Collections.Generic.List<global::Shop.Contract> list)
+            {
+                return MapCollection5(list);
+            }
+            if (source is global::Shop.Contract[] array)
+            {
+                return MapCollection6(array);
+            }
+            if (global::System.Linq.Enumerable.TryGetNonEnumeratedCount(source, out var count))
+            {
+                var result = new global::System.Collections.Generic.List<global::Shop.ContractDto>(count);
+                global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+                var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+                var i = 0;
+                foreach (var item in source)
+                {
+                    target[i] = global::Shop.ContractDtoMapping.ToContractDto(item);
+                    i++;
+                }
+                return result;
+            }
+            else
+            {
+                var result = new global::System.Collections.Generic.List<global::Shop.ContractDto>();
+                foreach (var item in source)
+                {
+                    result.Add(global::Shop.ContractDtoMapping.ToContractDto(item));
+                }
+                return result;
+            }
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.Contract> MapCollection3(global::System.Collections.Generic.List<global::Shop.ContractDto> source)
+        {
+            var count = source.Count;
+            var result = new global::System.Collections.Generic.List<global::Shop.Contract>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            var items = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(source);
+            for (var i = 0; i < items.Length; i++)
+            {
+                var item = items[i];
+                target[i] = global::Shop.ContractDtoMapping.ToContract(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.Contract> MapCollection4(global::Shop.ContractDto[] source)
+        {
+            var count = source.Length;
+            var result = new global::System.Collections.Generic.List<global::Shop.Contract>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            for (var i = 0; i < source.Length; i++)
+            {
+                var item = source[i];
+                target[i] = global::Shop.ContractDtoMapping.ToContract(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.ContractDto> MapCollection5(global::System.Collections.Generic.List<global::Shop.Contract> source)
+        {
+            var count = source.Count;
+            var result = new global::System.Collections.Generic.List<global::Shop.ContractDto>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            var items = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(source);
+            for (var i = 0; i < items.Length; i++)
+            {
+                var item = items[i];
+                target[i] = global::Shop.ContractDtoMapping.ToContractDto(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.ContractDto> MapCollection6(global::Shop.Contract[] source)
+        {
+            var count = source.Length;
+            var result = new global::System.Collections.Generic.List<global::Shop.ContractDto>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            for (var i = 0; i < source.Length; i++)
+            {
+                var item = source[i];
+                target[i] = global::Shop.ContractDtoMapping.ToContractDto(item);
             }
             return result;
         }
@@ -474,6 +976,37 @@ namespace Shop
     [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     public static class InvoiceDtoMapping
     {
+        /// <summary>Creates a <see cref="global::Shop.Invoice"/> from <paramref name="source"/>.</summary>
+        [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        public static global::Shop.Invoice ToInvoice(this global::Shop.InvoiceDto source)
+        {
+            return new global::Shop.Invoice
+            {
+                Number = source.Number,
+                Customer = new global::Shop.Customer
+                {
+                    Name = source.CustomerName,
+                },
+            };
+        }
+
+        /// <summary>Sets the properties of <paramref name="destination"/> from <paramref name="source"/>.</summary>
+        public static void ToInvoice(this global::Shop.InvoiceDto source, global::Shop.Invoice destination)
+        {
+            destination.Number = source.Number;
+            if (destination.Customer is null)
+            {
+                destination.Customer = new global::Shop.Customer
+                {
+                    Name = source.CustomerName,
+                };
+            }
+            else
+            {
+                destination.Customer.Name = source.CustomerName;
+            }
+        }
+
         /// <summary>Creates a <see cref="global::Shop.InvoiceDto"/> from <paramref name="source"/>.</summary>
         [global::System.Runtime.CompilerServices.MethodImpl(global::System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public static global::Shop.InvoiceDto ToInvoiceDto(this global::Shop.Invoice source)
@@ -492,11 +1025,36 @@ namespace Shop
             destination.CustomerName = source.Customer.Name;
         }
 
-        /// <summary>Creates a <see cref="global::Shop.InvoiceDto"/> from each item of <paramref name="source"/>, in order.</summary>
-        public static global::System.Collections.Generic.List<global::Shop.InvoiceDto> ToInvoiceDtoList(this global::System.Collections.Generic.IEnumerable<global::Shop.Invoice> source)
+        /// <summary>Creates a <see cref="global::Shop.Invoice"/> from each item of <paramref name="source"/>, in order.</summary>
+        public static global::System.Collections.Generic.List<global::Shop.Invoice> ToInvoiceList(this global::System.Collections.Generic.IEnumerable<global::Shop.InvoiceDto> source)
         {
             return MapCollection1(source);
         }
+
+        /// <summary>Creates a <see cref="global::Shop.InvoiceDto"/> from each item of <paramref name="source"/>, in order.</summary>
+        public static global::System.Collections.Generic.List<global::Shop.InvoiceDto> ToInvoiceDtoList(this global::System.Collections.Generic.IEnumerable<global::Shop.Invoice> source)
+        {
+            return MapCollection2(source);
+        }
+
+        /// <summary>
+        /// Selects a <see cref="global::Shop.Invoice"/> from each item of <paramref name="source"/> within the query, so a database reads
+        /// only the columns it needs.
+        /// </summary>
+        public static global::System.Linq.IQueryable<global::Shop.Invoice> ProjectToInvoice(this global::System.Linq.IQueryable<global::Shop.InvoiceDto> source)
+        {
+            return global::System.Linq.Queryable.Select(source, Projection1);
+        }
+
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Shop.InvoiceDto, global::Shop.Invoice>> Projection1 =
+            source => new global::Shop.Invoice
+            {
+                Number = source.Number,
+                Customer = new global::Shop.Customer
+                {
+                    Name = source.CustomerName,
+                },
+            };
 
         /// <summary>
         /// Selects a <see cref="global::Shop.InvoiceDto"/> from each item of <paramref name="source"/> within the query, so a database reads
@@ -504,25 +1062,59 @@ namespace Shop
         /// </summary>
         public static global::System.Linq.IQueryable<global::Shop.InvoiceDto> ProjectToInvoiceDto(this global::System.Linq.IQueryable<global::Shop.Invoice> source)
         {
-            return global::System.Linq.Queryable.Select(source, Projection1);
+            return global::System.Linq.Queryable.Select(source, Projection2);
         }
 
-        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Shop.Invoice, global::Shop.InvoiceDto>> Projection1 =
+        private static readonly global::System.Linq.Expressions.Expression<global::System.Func<global::Shop.Invoice, global::Shop.InvoiceDto>> Projection2 =
             source => new global::Shop.InvoiceDto
             {
                 Number = source.Number,
                 CustomerName = source.Customer.Name,
             };
 
-        private static global::System.Collections.Generic.List<global::Shop.InvoiceDto> MapCollection1(global::System.Collections.Generic.IEnumerable<global::Shop.Invoice> source)
+        private static global::System.Collections.Generic.List<global::Shop.Invoice> MapCollection1(global::System.Collections.Generic.IEnumerable<global::Shop.InvoiceDto> source)
+        {
+            if (source is global::System.Collections.Generic.List<global::Shop.InvoiceDto> list)
+            {
+                return MapCollection3(list);
+            }
+            if (source is global::Shop.InvoiceDto[] array)
+            {
+                return MapCollection4(array);
+            }
+            if (global::System.Linq.Enumerable.TryGetNonEnumeratedCount(source, out var count))
+            {
+                var result = new global::System.Collections.Generic.List<global::Shop.Invoice>(count);
+                global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+                var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+                var i = 0;
+                foreach (var item in source)
+                {
+                    target[i] = global::Shop.InvoiceDtoMapping.ToInvoice(item);
+                    i++;
+                }
+                return result;
+            }
+            else
+            {
+                var result = new global::System.Collections.Generic.List<global::Shop.Invoice>();
+                foreach (var item in source)
+                {
+                    result.Add(global::Shop.InvoiceDtoMapping.ToInvoice(item));
+                }
+                return result;
+            }
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.InvoiceDto> MapCollection2(global::System.Collections.Generic.IEnumerable<global::Shop.Invoice> source)
         {
             if (source is global::System.Collections.Generic.List<global::Shop.Invoice> list)
             {
-                return MapCollection2(list);
+                return MapCollection5(list);
             }
             if (source is global::Shop.Invoice[] array)
             {
-                return MapCollection3(array);
+                return MapCollection6(array);
             }
             if (global::System.Linq.Enumerable.TryGetNonEnumeratedCount(source, out var count))
             {
@@ -548,7 +1140,36 @@ namespace Shop
             }
         }
 
-        private static global::System.Collections.Generic.List<global::Shop.InvoiceDto> MapCollection2(global::System.Collections.Generic.List<global::Shop.Invoice> source)
+        private static global::System.Collections.Generic.List<global::Shop.Invoice> MapCollection3(global::System.Collections.Generic.List<global::Shop.InvoiceDto> source)
+        {
+            var count = source.Count;
+            var result = new global::System.Collections.Generic.List<global::Shop.Invoice>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            var items = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(source);
+            for (var i = 0; i < items.Length; i++)
+            {
+                var item = items[i];
+                target[i] = global::Shop.InvoiceDtoMapping.ToInvoice(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.Invoice> MapCollection4(global::Shop.InvoiceDto[] source)
+        {
+            var count = source.Length;
+            var result = new global::System.Collections.Generic.List<global::Shop.Invoice>(count);
+            global::System.Runtime.InteropServices.CollectionsMarshal.SetCount(result, count);
+            var target = global::System.Runtime.InteropServices.CollectionsMarshal.AsSpan(result);
+            for (var i = 0; i < source.Length; i++)
+            {
+                var item = source[i];
+                target[i] = global::Shop.InvoiceDtoMapping.ToInvoice(item);
+            }
+            return result;
+        }
+
+        private static global::System.Collections.Generic.List<global::Shop.InvoiceDto> MapCollection5(global::System.Collections.Generic.List<global::Shop.Invoice> source)
         {
             var count = source.Count;
             var result = new global::System.Collections.Generic.List<global::Shop.InvoiceDto>(count);
@@ -563,7 +1184,7 @@ namespace Shop
             return result;
         }
 
-        private static global::System.Collections.Generic.List<global::Shop.InvoiceDto> MapCollection3(global::Shop.Invoice[] source)
+        private static global::System.Collections.Generic.List<global::Shop.InvoiceDto> MapCollection6(global::Shop.Invoice[] source)
         {
             var count = source.Length;
             var result = new global::System.Collections.Generic.List<global::Shop.InvoiceDto>(count);

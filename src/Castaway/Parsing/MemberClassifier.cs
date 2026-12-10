@@ -164,6 +164,7 @@ internal static class MemberClassifier
         CheckItemNull: false,
         NullGuards: EquatableArray<string>.Empty,
         GuardTypeName: null,
+        Parts: EquatableArray<MemberMap>.Empty,
         Labels: new MemberLabels(string.Empty, string.Empty, string.Empty, string.Empty),
         Location: null);
 
@@ -251,6 +252,7 @@ internal static class MemberClassifier
             CheckItemNull: kind == MemberKind.NestedCollection && TypeFacts.IsNullable(sourceItem!) && TypeFacts.IsNullable(destinationItem!),
             NullGuards: EquatableArray<string>.Empty,
             GuardTypeName: null,
+            Parts: EquatableArray<MemberMap>.Empty,
             Labels: labels,
             Location: location);
     }

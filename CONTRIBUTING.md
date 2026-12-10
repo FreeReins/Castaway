@@ -22,7 +22,8 @@ src/Castaway/
   Diagnostics.cs         every CAST diagnostic
   Model/                 equatable records passed between pipeline steps (no symbols, so steps cache)
   Parsing/               symbols to models: MappingParser reads a class, AssemblyMappingParser the assembly attributes in
-                         a file, PropertyLinker pairs properties, MemberClassifier decides how each is filled
+                         a file, PropertyLinker pairs properties, MemberClassifier decides how each is filled,
+                         Unflattener rebuilds the objects flattening reads on the way back
   Emit/                  models to code: MappingEmitter writes a class, CollectionHelpers writes the item loops,
                          UpdateWriter updates nested objects in place, ProjectionWriter writes IQueryable
                          projections, MappingChecks reports what the code leaves out

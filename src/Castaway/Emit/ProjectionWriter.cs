@@ -7,10 +7,11 @@ namespace Castaway.Emit;
 /// <summary>
 /// Writes <c>ProjectToB(this IQueryable&lt;A&gt;)</c>, which selects a <c>B</c> inside the query, so a database provider
 /// such as Entity Framework Core reads only the columns <c>B</c> needs. The selector is an expression tree: nested
-/// objects are created inline rather than by calling their methods, which a provider couldn't translate,
-/// collections become <c>Select</c> and <c>ToList</c>, and null checks use <c>==</c>, since expression trees can't
-/// hold <c>?.</c> or <c>is</c>. [MapWith] converters are called as they are, which Entity Framework runs on the
-/// rows it reads. Enums and built-in conversions convert inline (<see cref="EnumHelpers"/>, <see cref="BuiltinHelpers"/>).
+/// objects are created inline rather than by calling their methods, which a provider couldn't translate, and so are
+/// the objects unflattening rebuilds. Collections become <c>Select</c> and <c>ToList</c>, and null checks use
+/// <c>==</c>, since expression trees can't hold <c>?.</c> or <c>is</c>. [MapWith] converters are called as they are,
+/// which Entity Framework runs on the rows it reads. Enums and built-in conversions convert inline
+/// (<see cref="EnumHelpers"/>, <see cref="BuiltinHelpers"/>).
 /// </summary>
 internal sealed class ProjectionWriter
 {
@@ -114,6 +115,7 @@ internal sealed class ProjectionWriter
             MemberKind.EnumCollection => EnumCollection(member, read, depth),
             MemberKind.Builtin => BuiltinHelpers.Convert(member, read, "== null"),
             MemberKind.BuiltinCollection => BuiltinCollection(member, read, depth),
+            MemberKind.Unflattened => Create(member.DestinationItemName!, member.Parts, root, depth, path),
             _ => null,
         };
 

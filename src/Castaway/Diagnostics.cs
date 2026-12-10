@@ -78,7 +78,7 @@ internal static class Diagnostics
     public static readonly DiagnosticDescriptor FlattenedOneWay = Error(
         "CAST015",
         "Flattened property can't be mapped back",
-        "{0}.{1} is flattened into {2}.{3}, but flattened values can't be unflattened yet, so mapping back from {2} would leave {0}.{1} unset. Set Direction = MapDirection.{4} on [MapsTo], or add a property named {1} to {2}.");
+        "{0}.{1} is flattened into {2}.{3}, but mapping back from {2} can't rebuild {0}.{1}, because {4}. Set Direction = MapDirection.{5} on [MapsTo], or add a property named {1} to {2}.");
 
     public static readonly DiagnosticDescriptor EnumMemberMissing = Error(
         "CAST016",

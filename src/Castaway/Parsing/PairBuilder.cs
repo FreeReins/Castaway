@@ -25,7 +25,7 @@ internal static class PairBuilder
         var emitTo = direction != 2 && CheckCreatable(target, compilation, location, diagnostics, out toConstructor);
         var emitFrom = direction != 1 && CheckCreatable(source, compilation, location, diagnostics, out fromConstructor);
 
-        var links = PropertyLinker.Link(source, target, compilation, location, diagnostics, emitTo, emitFrom, out var flats);
+        var links = PropertyLinker.Link(source, target, compilation, location, diagnostics, out var flats);
         for (var i = 0; i < links.Count; i++)
         {
             links[i] = links[i] with { Converter = Converter(source, target, links[i], location, diagnostics) };
@@ -54,7 +54,8 @@ internal static class PairBuilder
 
     /// <summary>
     /// The members of one method: the constructor's arguments first, in order, then the properties the initializer
-    /// sets, linked ones before flattened ones. A property the constructor fills isn't set again.
+    /// sets, linked ones, then flattened ones, then the objects unflattening rebuilds. A property the constructor fills
+    /// isn't set again.
     /// </summary>
     private static List<MemberMap> Members(
         INamedTypeSymbol fromType,
@@ -69,10 +70,12 @@ internal static class PairBuilder
     {
         var members = new List<MemberMap>();
         var filled = new HashSet<IPropertySymbol>(SymbolEqualityComparer.Default);
-        var arguments = ArgumentMatcher.Match(constructor, fromType, toType, links, flats, forward, compilation, location, diagnostics, filled);
+        var rebuilt = Unflattener.Build(fromType, toType, constructor, flats, forward, compilation, location, diagnostics);
+        var arguments = ArgumentMatcher.Match(
+            constructor, fromType, toType, links, flats, rebuilt, forward, compilation, location, diagnostics, filled, out var rebuiltArguments);
         for (var i = 0; i < arguments.Count; i++)
         {
-            var argument = arguments[i] is { } request ? MemberClassifier.Classify(request, compilation, location, diagnostics) : null;
+            var argument = arguments[i] is { } request ? MemberClassifier.Classify(request, compilation, location, diagnostics) : rebuiltArguments[i];
             members.Add(argument ?? MemberClassifier.Missing(constructor!.Parameters[i]));
         }
 
@@ -99,6 +102,14 @@ internal static class PairBuilder
                 {
                     members.Add(member);
                 }
+            }
+        }
+
+        foreach (var (root, member) in rebuilt)
+        {
+            if (!filled.Contains(root) && TypeFacts.CanWrite(root, compilation))
+            {
+                members.Add(member);
             }
         }
 

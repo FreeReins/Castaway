@@ -31,6 +31,12 @@ internal enum MemberKind
     BuiltinCollection,
 
     /// <summary>
+    /// An object rebuilt from flattened values, the way back from flattening:
+    /// <c>Customer = new Customer { Name = source.CustomerName }</c>. Its properties are in <see cref="MemberMap.Parts"/>.
+    /// </summary>
+    Unflattened,
+
+    /// <summary>
     /// A constructor argument with no value, which an error has already reported. It gets the type's default value
     /// so the rest of the generated code still compiles.
     /// </summary>

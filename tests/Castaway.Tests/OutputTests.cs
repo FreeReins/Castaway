@@ -163,6 +163,45 @@ public class OutputTests
     }
 
     [Test]
+    public async Task Unflattens_with_csharp_7_3_for_netstandard2_0()
+    {
+        var run = GeneratorHarness.Run(
+            """
+            using Castaway;
+
+            [MapsTo(typeof(B))]
+            public class A
+            {
+                public Inner Inner { get; set; }
+            }
+
+            public class B
+            {
+                public string InnerName { get; set; }
+                public int InnerSpotX { get; set; }
+            }
+
+            public class Inner
+            {
+                public string Name { get; set; }
+                public Spot Spot { get; set; }
+            }
+
+            public struct Spot
+            {
+                public int X { get; set; }
+            }
+            """,
+            LanguageVersion.CSharp7_3,
+            netStandard: true);
+        await Assert.That(run.GeneratorDiagnostics).IsEmpty();
+        await Assert.That(run.CompileDiagnostics).IsEmpty();
+        await Assert.That(run.MappingText).Contains("if (destination.Inner is null)");
+        await Assert.That(run.MappingText).Contains("destination.Inner.Name = source.InnerName;");
+        await Assert.That(run.MappingText).Contains("destination.Inner.Spot = new global::Spot");
+    }
+
+    [Test]
     public async Task Writes_the_attributes_without_newer_syntax()
     {
         var run = GeneratorHarness.Run("namespace Empty { }", LanguageVersion.CSharp7_3, netStandard: true);

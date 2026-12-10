@@ -26,10 +26,11 @@ internal sealed class UpdateWriter
     }
 
     /// <summary>
-    /// Writes the statements that update <paramref name="member"/> in place, or returns false when it's simply
-    /// assigned: a plain value, a type with no update method, a flattened value, or a collection that can't change.
+    /// Writes the statements that update <paramref name="member"/> of <paramref name="owner"/> in place, or returns
+    /// false when it's simply assigned: a plain value, a type with no update method, a flattened value, or a
+    /// collection that can't change.
     /// </summary>
-    public bool TryWrite(CodeWriter code, MemberMap member)
+    public bool TryWrite(CodeWriter code, MemberMap member, string owner)
     {
         if (member.NullGuards.Count > 0 || !MethodTable.NeedsMethod(member)
             || methods.Entry(member.SourceItemKey, member.DestinationItemKey) is not { Updates: true } entry)
@@ -38,7 +39,7 @@ internal sealed class UpdateWriter
         }
 
         var read = "source." + member.SourceName;
-        var target = "destination." + member.DestinationName;
+        var target = owner + "." + member.DestinationName;
         string create;
         string update;
         var readOnly = string.Empty;
