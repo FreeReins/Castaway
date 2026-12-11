@@ -12,12 +12,23 @@ internal static class MemberClassifier
     public static MemberMap? Classify(ConversionRequest request, CSharpCompilation compilation, LocationInfo? fallback, List<DiagnosticInfo> diagnostics)
     {
         var location = LocationOf(request.To, fallback) ?? LocationOf(request.From, fallback);
+        if (WholeConverter(request, compilation) is { } whole)
+        {
+            // It reads the object, not the value, so nothing on the way to the value needs checking.
+            return Create(request, compilation, location, diagnostics, MemberKind.Converter, converter: whole) with { SourceName = string.Empty };
+        }
+
         if (!NullGuards(request, location, diagnostics, out var guards))
         {
             return null;
         }
 
         var member = ClassifyValue(request, compilation, location, diagnostics);
+        if (member is not null)
+        {
+            member = ItemOrderReader.Apply(member, request, compilation, location, diagnostics);
+        }
+
         return member is null || guards.Count == 0
             ? member
             : member with
@@ -93,6 +104,7 @@ internal static class MemberClassifier
                     request,
                     compilation,
                     location,
+                    diagnostics,
                     MemberKind.EnumCollection,
                     enumConversion: items,
                     sourceShape: sourceShape,
@@ -107,6 +119,7 @@ internal static class MemberClassifier
                     request,
                     compilation,
                     location,
+                    diagnostics,
                     MemberKind.BuiltinCollection,
                     builtin: converted,
                     sourceShape: sourceShape,
@@ -119,6 +132,7 @@ internal static class MemberClassifier
                 request,
                 compilation,
                 location,
+                diagnostics,
                 sameItems ? MemberKind.CopyCollection : MemberKind.NestedCollection,
                 sourceShape: sourceShape,
                 destinationShape: destinationShape,
@@ -129,44 +143,23 @@ internal static class MemberClassifier
         var conversion = compilation.ClassifyConversion(from, to);
         if (conversion.Exists && conversion.IsImplicit)
         {
-            return Create(request, compilation, location, MemberKind.Direct);
+            return Create(request, compilation, location, diagnostics, MemberKind.Direct);
         }
 
         var labels = (request.FromLabel, request.ToLabel);
         if (EnumClassifier.TryClassify(from, to, true, labels, location, diagnostics, out var value))
         {
-            return value is null ? null : Create(request, compilation, location, MemberKind.Enum, enumConversion: value);
+            return value is null ? null : Create(request, compilation, location, diagnostics, MemberKind.Enum, enumConversion: value);
         }
 
         return BuiltinClassifier.TryClassify(from, to, true, labels, location, diagnostics, out var builtin)
-            ? builtin is null ? null : Create(request, compilation, location, MemberKind.Builtin, builtin: builtin)
-            : Create(request, compilation, location, MemberKind.Nested, sourceItem: from, destinationItem: to);
+            ? builtin is null ? null : Create(request, compilation, location, diagnostics, MemberKind.Builtin, builtin: builtin)
+            : Create(request, compilation, location, diagnostics, MemberKind.Nested, sourceItem: from, destinationItem: to);
     }
 
     /// <summary>A constructor argument with no value, which an error has already reported.</summary>
-    public static MemberMap Missing(IParameterSymbol parameter) => new(
-        DestinationName: parameter.Name,
-        SourceName: string.Empty,
-        Kind: MemberKind.Missing,
-        IsArgument: true,
-        CanUpdate: false,
-        Converter: null,
-        Enum: null,
-        Builtin: null,
-        SourceShape: CollectionShape.None,
-        DestinationShape: CollectionShape.None,
-        SourceTypeName: null,
-        SourceItemKey: null,
-        SourceItemName: null,
-        DestinationItemKey: null,
-        DestinationItemName: null,
-        CheckNull: false,
-        CheckItemNull: false,
-        NullGuards: EquatableArray<string>.Empty,
-        GuardTypeName: null,
-        Parts: EquatableArray<MemberMap>.Empty,
-        Labels: new MemberLabels(string.Empty, string.Empty, string.Empty, string.Empty),
-        Location: null);
+    public static MemberMap Missing(IParameterSymbol parameter) =>
+        MemberMap.Of(parameter.Name, MemberKind.Missing) with { IsArgument = true };
 
     /// <summary>The property's own location in source, or <paramref name="fallback"/> when it's in metadata.</summary>
     public static LocationInfo? LocationOf(ISymbol symbol, LocationInfo? fallback)
@@ -182,6 +175,13 @@ internal static class MemberClassifier
         return fallback;
     }
 
+    /// <summary>The converter's method when it takes the whole object, because it has none that takes the value; null otherwise.</summary>
+    private static string? WholeConverter(ConversionRequest request, CSharpCompilation compilation) =>
+        request is { Converter: { } converter, ConverterMethod: { } name }
+        && ConverterMethod(converter, name, request.From.Type, request.ToValueType, compilation) is null
+            ? ConverterMethod(converter, name, request.FromType, request.ToValueType, compilation)
+            : null;
+
     private static MemberMap? Converter(ConversionRequest request, CSharpCompilation compilation, LocationInfo? location, List<DiagnosticInfo> diagnostics)
     {
         var converter = request.Converter!;
@@ -193,16 +193,9 @@ internal static class MemberClassifier
             return null;
         }
 
-        var candidates = converter.Type?.GetMembers(methodName) ?? ImmutableArray<ISymbol>.Empty;
-        foreach (var member in candidates)
+        if (ConverterMethod(converter, methodName, request.From.Type, request.ToValueType, compilation) is { } method)
         {
-            if (member is IMethodSymbol { IsStatic: true, IsGenericMethod: false, ReturnsVoid: false, Parameters.Length: 1 } method
-                && compilation.IsSymbolAccessibleWithin(method, compilation.Assembly)
-                && compilation.ClassifyConversion(request.From.Type, method.Parameters[0].Type).IsImplicit
-                && compilation.ClassifyConversion(method.ReturnType, request.ToValueType).IsImplicit)
-            {
-                return Create(request, compilation, location, MemberKind.Converter, converter: TypeFacts.NonNullCodeName(converter.Type!) + "." + method.Name);
-            }
+            return Create(request, compilation, location, diagnostics, MemberKind.Converter, converter: method);
         }
 
         diagnostics.Add(DiagnosticInfo.Create(
@@ -216,10 +209,32 @@ internal static class MemberClassifier
         return null;
     }
 
+    /// <summary>
+    /// The static method of the converter that takes <paramref name="from"/> and returns <paramref name="to"/>, as
+    /// written in code, or null when there's none.
+    /// </summary>
+    public static string? ConverterMethod(
+        ConverterAttribute converter, string name, ITypeSymbol from, ITypeSymbol to, CSharpCompilation compilation)
+    {
+        foreach (var member in converter.Type?.GetMembers(name) ?? ImmutableArray<ISymbol>.Empty)
+        {
+            if (member is IMethodSymbol { IsStatic: true, IsGenericMethod: false, ReturnsVoid: false, Parameters.Length: 1 } method
+                && compilation.IsSymbolAccessibleWithin(method, compilation.Assembly)
+                && compilation.ClassifyConversion(from, method.Parameters[0].Type).IsImplicit
+                && compilation.ClassifyConversion(method.ReturnType, to).IsImplicit)
+            {
+                return TypeFacts.NonNullCodeName(converter.Type!) + "." + method.Name;
+            }
+        }
+
+        return null;
+    }
+
     private static MemberMap Create(
         ConversionRequest request,
         CSharpCompilation compilation,
         LocationInfo? location,
+        List<DiagnosticInfo> diagnostics,
         MemberKind kind,
         string? converter = null,
         EnumConversion? enumConversion = null,
@@ -232,7 +247,7 @@ internal static class MemberClassifier
         var from = request.From.Type;
         var to = request.ToValueType;
         var labels = new MemberLabels(request.FromLabel, TypeFacts.Display(from), request.ToLabel, TypeFacts.Display(to));
-        return new MemberMap(
+        var member = new MemberMap(
             DestinationName: request.To.Name,
             SourceName: request.SourcePath,
             Kind: kind,
@@ -254,7 +269,13 @@ internal static class MemberClassifier
             GuardTypeName: null,
             Parts: EquatableArray<MemberMap>.Empty,
             Labels: labels,
-            Location: location);
+            Location: location)
+        {
+            IsRequired = request.To is IPropertySymbol { IsRequired: true },
+        };
+        return kind is MemberKind.Nested or MemberKind.NestedCollection
+            ? ParentKeyReader.Apply(member, request, destinationItem!, compilation, location, diagnostics)
+            : member;
     }
 
     /// <summary>
@@ -263,8 +284,7 @@ internal static class MemberClassifier
     /// type from its property, and then the property isn't set.
     /// </summary>
     private static bool CanUpdate(ConversionRequest request, CSharpCompilation compilation) =>
-        request.ToType.IsReferenceType
-        && request.To is IPropertySymbol { SetMethod: { IsInitOnly: false } setter } property
-        && compilation.IsSymbolAccessibleWithin(setter, compilation.Assembly)
+        request.To is IPropertySymbol property
+        && TypeFacts.CanUpdate(request.ToType, property, compilation)
         && SymbolEqualityComparer.IncludeNullability.Equals(property.Type, request.ToValueType);
 }

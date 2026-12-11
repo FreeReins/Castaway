@@ -33,7 +33,7 @@ public class CollisionTests
         await Assert.That(run.GeneratorDiagnostics.Where(d => d.Id == "CS8785")).IsEmpty();
         var clash = run.GeneratorDiagnostics.Single(d => d.Id == "CAST012");
         await Assert.That(clash.GetMessage()).IsEqualTo(
-            "Castaway would write a class named OuterInnerMapping for both Outer.Inner and OuterInner. Rename one of the types.");
+            "Castaway would write a class named OuterInnerMapping for both Outer.Inner and OuterInner. Rename one of the types, or set Namespace on its [MapsTo].");
         await Assert.That(clash.Location.GetLineSpan().StartLinePosition.Line + 1).IsEqualTo(13);
         await Assert.That(run.CompileDiagnostics.Where(d => d.Id == "CS0101")).IsEmpty();
     }

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Microsoft.CodeAnalysis;
 
 namespace Castaway.Parsing;
@@ -43,5 +44,23 @@ internal static class AttributeReader
         }
 
         return null;
+    }
+
+    /// <summary>The names in the argument <c>Name = new[] { ... }</c>, in order; none when it isn't set.</summary>
+    public static List<string> Names(AttributeData attribute, string name)
+    {
+        var result = new List<string>();
+        foreach (var argument in attribute.NamedArguments)
+        {
+            if (argument.Key == name && argument.Value is { Kind: TypedConstantKind.Array, IsNull: false } array)
+            {
+                foreach (var item in array.Values)
+                {
+                    result.Add(item.Value as string ?? string.Empty);
+                }
+            }
+        }
+
+        return result;
     }
 }

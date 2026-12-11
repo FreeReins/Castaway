@@ -13,8 +13,9 @@ namespace Castaway.Parsing;
 internal static class ArgumentMatcher
 {
     /// <summary>
-    /// One request per parameter, in order, or null for a parameter with no value. A parameter for a root that
-    /// unflattening rebuilds gets null here and that member in <paramref name="rebuiltArguments"/>, at the same index.
+    /// One request per parameter, in order, or null for a parameter with no value. A parameter for a
+    /// property in <paramref name="made"/>, whose member is known already (an object unflattening rebuilds, a fixed
+    /// value), gets null here and that member in <paramref name="madeArguments"/>, at the same index.
     /// The destination properties the constructor fills are added to <paramref name="filled"/>, so they aren't set
     /// again in the initializer.
     /// </summary>
@@ -24,16 +25,17 @@ internal static class ArgumentMatcher
         INamedTypeSymbol toType,
         List<PropertyLink> links,
         List<FlatLink> flats,
-        List<(IPropertySymbol Root, MemberMap Member)> rebuilt,
+        List<(IPropertySymbol Property, MemberMap Member)> made,
+        PairRules rules,
         bool forward,
         Compilation compilation,
         LocationInfo? location,
         List<DiagnosticInfo> diagnostics,
         HashSet<IPropertySymbol> filled,
-        out List<MemberMap?> rebuiltArguments)
+        out List<MemberMap?> madeArguments)
     {
         var result = new List<ConversionRequest?>();
-        rebuiltArguments = new List<MemberMap?>();
+        madeArguments = new List<MemberMap?>();
         if (constructor is null)
         {
             return result;
@@ -42,16 +44,16 @@ internal static class ArgumentMatcher
         var toProperties = TypeFacts.Properties(toType);
         foreach (var parameter in constructor.Parameters)
         {
-            var request = Find(parameter, fromType, toType, toProperties, links, flats, forward, compilation, filled, out var reported);
+            var request = Find(parameter, fromType, toType, toProperties, links, flats, rules, forward, compilation, filled, out var reported);
             var property = TypeFacts.Named(toProperties, parameter.Name);
-            if (request is null && property is not null && Rebuilt(rebuilt, property, parameter, compilation) is { } rebuild)
+            if (request is null && property is not null && Made(made, property, parameter, compilation) is { } member)
             {
-                rebuiltArguments.Add(rebuild);
+                madeArguments.Add(member);
                 result.Add(null);
                 continue;
             }
 
-            rebuiltArguments.Add(null);
+            madeArguments.Add(null);
             if (request is null && !reported)
             {
                 diagnostics.Add(DiagnosticInfo.Create(
@@ -80,6 +82,7 @@ internal static class ArgumentMatcher
         List<IPropertySymbol> toProperties,
         List<PropertyLink> links,
         List<FlatLink> flats,
+        PairRules rules,
         bool forward,
         Compilation compilation,
         HashSet<IPropertySymbol> filled,
@@ -94,24 +97,24 @@ internal static class ArgumentMatcher
             if (link is null)
             {
                 var flat = flats.Find(f => f.Forward == forward && SymbolEqualityComparer.Default.Equals(f.To, property));
-                if (flat is not null)
+                if (flat is not null && !rules.Skips(flat, forward))
                 {
-                    return flat.Request(fromType, toType, property, parameter.Type, isArgument: true);
+                    return flat.Request(fromType, toType, property, parameter.Type, isArgument: true, compilation);
                 }
 
-                reported = !AttributeReader.Has(property, KnownNames.MapIgnore) && TypeFacts.CanWrite(property, compilation);
+                reported = flat is null && !rules.IsUnlinked(property) && TypeFacts.CanWrite(property, compilation);
                 return null;
             }
 
             var from = link.From(forward);
-            return TypeFacts.CanRead(from, compilation)
+            return TypeFacts.CanRead(from, compilation) && !rules.Skips(link, forward)
                 ? new ConversionRequest(fromType, from, toType, property, parameter.Type, link.Converter, link.ConverterMethod(forward), IsArgument: true)
                 : null;
         }
 
-        if (TypeFacts.Named(TypeFacts.Properties(fromType), parameter.Name) is { } source && TypeFacts.CanRead(source, compilation))
+        if (TypeFacts.Named(TypeFacts.Properties(fromType), parameter.Name) is { } source && !rules.IsUnlinked(source) && !rules.IsIgnored(source, forward) && TypeFacts.CanRead(source, compilation))
         {
-            var converter = ConverterAttribute.Read(fromType, source);
+            var converter = ConverterAttribute.Read(fromType, source, compilation);
             var method = forward ? converter?.ToMethod : converter?.FromMethod;
             return new ConversionRequest(fromType, source, toType, parameter, parameter.Type, converter, method, IsArgument: true);
         }
@@ -119,13 +122,13 @@ internal static class ArgumentMatcher
         return null;
     }
 
-    /// <summary>The object unflattening rebuilds for <paramref name="property"/>, as an argument, or null.</summary>
-    private static MemberMap? Rebuilt(
-        List<(IPropertySymbol Root, MemberMap Member)> rebuilt, IPropertySymbol property, IParameterSymbol parameter, Compilation compilation)
+    /// <summary>The member already known for <paramref name="property"/>, as an argument, or null.</summary>
+    private static MemberMap? Made(
+        List<(IPropertySymbol Property, MemberMap Member)> made, IPropertySymbol property, IParameterSymbol parameter, Compilation compilation)
     {
-        foreach (var (root, member) in rebuilt)
+        foreach (var (filled, member) in made)
         {
-            if (SymbolEqualityComparer.Default.Equals(root, property) && compilation.ClassifyCommonConversion(property.Type, parameter.Type).IsImplicit)
+            if (SymbolEqualityComparer.Default.Equals(filled, property) && compilation.ClassifyCommonConversion(property.Type, parameter.Type).IsImplicit)
             {
                 return member with { IsArgument = true };
             }

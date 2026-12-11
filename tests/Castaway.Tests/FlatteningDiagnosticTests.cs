@@ -31,7 +31,7 @@ public class FlatteningDiagnosticTests
         }
         """,
         12,
-        "B.InnerName has no match on A. Add it there, or mark it [MapIgnore].")]
+        "B.InnerName has no match on A. Add it there, mark it [MapIgnore], or name it in Ignore on [MapsTo].")]
     [Arguments(
         "CAST015",
         """

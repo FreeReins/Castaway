@@ -68,13 +68,22 @@ public sealed class MapperGenerator : IIncrementalGenerator
 
         context.RegisterSourceOutput(inputs, static (output, input) => Write(output, input));
         context.RegisterSourceOutput(checks, static (output, input) => MappingChecks.Run(input).ForEach(output.ReportDiagnostic));
-        context.RegisterSourceOutput(found, static (output, result) =>
+        var converters = context.SyntaxProvider
+            .ForAttributeWithMetadataName(
+                KnownNames.MapWith,
+                static (node, _) => node is CompilationUnitSyntax,
+                static (syntax, _) => ConverterAttribute.CheckAssembly(syntax));
+
+        context.RegisterSourceOutput(found, static (output, result) => Report(output, result));
+        context.RegisterSourceOutput(converters, static (output, result) => Report(output, result));
+    }
+
+    private static void Report(SourceProductionContext output, ParseResult result)
+    {
+        foreach (var diagnostic in result.Diagnostics)
         {
-            foreach (var diagnostic in result.Diagnostics)
-            {
-                output.ReportDiagnostic(diagnostic.ToDiagnostic());
-            }
-        });
+            output.ReportDiagnostic(diagnostic.ToDiagnostic());
+        }
     }
 
     private static void Write(SourceProductionContext output, EmitInput input)
@@ -95,7 +104,10 @@ public sealed class MapperGenerator : IIncrementalGenerator
             .ForAttributeWithMetadataName(
                 KnownNames.MapperDefaults,
                 static (node, _) => node is CompilationUnitSyntax,
-                static (syntax, _) => (To: AttributeReader.Named(syntax.Attributes[0], "ToMethod") as string, From: AttributeReader.Named(syntax.Attributes[0], "FromMethod") as string))
+                static (syntax, _) => (
+                    To: AttributeReader.Named(syntax.Attributes[0], "ToMethod") as string,
+                    From: AttributeReader.Named(syntax.Attributes[0], "FromMethod") as string,
+                    Access: MapsToReader.Access(syntax.Attributes[0])))
             .Collect()
             .Select(static (found, _) => found.IsEmpty ? default : found[0]);
 
@@ -111,6 +123,7 @@ public sealed class MapperGenerator : IIncrementalGenerator
             .Select(static (input, _) => new GeneratorOptions(
                 ToMethod: input.Left.Left.To,
                 FromMethod: input.Left.Left.From,
+                Access: input.Left.Left.Access,
                 UseCollectionsMarshal: input.Right.CollectionsMarshal,
                 UseNullableSyntax: input.Left.Right,
                 UseSetCapacity: input.Right.SetCapacity,

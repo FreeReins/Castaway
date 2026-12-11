@@ -8,7 +8,7 @@ namespace Castaway.Parsing;
 
 /// <summary>
 /// Reads the <c>[assembly: MapsTo(typeof(Source), typeof(Target))]</c> attributes in one file. Each source type
-/// gets one model, from the file with its first attribute, holding every attribute in the assembly that maps from
+/// gets one model per namespace, from the file with its first attribute, holding every attribute in the assembly that maps from
 /// it. A source that has <c>[MapsTo]</c> on its class is left to that class's model.
 /// </summary>
 internal static class AssemblyMappingParser
@@ -40,7 +40,7 @@ internal static class AssemblyMappingParser
             if (first?.SyntaxTree == context.TargetNode.SyntaxTree && !MappingParser.HasClassAttribute(source, compilation))
             {
                 var diagnostics = new List<DiagnosticInfo>();
-                models.Add(MappingParser.Build(source, attributes, MapsToReader.LocationOf(attributes[0]), compilation, diagnostics, token));
+                models.AddRange(MappingParser.Build(source, attributes, MapsToReader.LocationOf(attributes[0]), compilation, diagnostics, token));
             }
         }
 

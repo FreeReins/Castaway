@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Castaway.Model;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -138,6 +139,17 @@ internal static class TypeFacts
         return true;
     }
 
+    /// <summary>True when the type and every type containing it are public.</summary>
+    public static bool IsPublic(INamedTypeSymbol type) => IsAccessible(type, out var isPublic) && isPublic;
+
+    /// <summary>True when the type, its items and its type arguments are all public, so a public method can take it.</summary>
+    public static bool IsPublicThroughout(ITypeSymbol type) => type switch
+    {
+        IArrayTypeSymbol array => IsPublicThroughout(array.ElementType),
+        INamedTypeSymbol named => IsPublic(named) && named.TypeArguments.All(IsPublicThroughout),
+        _ => true,
+    };
+
     public static bool IsGeneric(INamedTypeSymbol type)
     {
         for (var current = type; current is not null; current = current.ContainingType)
@@ -222,6 +234,13 @@ internal static class TypeFacts
 
     public static bool CanWrite(IPropertySymbol property, Compilation compilation) =>
         property.SetMethod is { } setter && compilation.IsSymbolAccessibleWithin(setter, compilation.Assembly);
+
+    /// <summary>
+    /// True when <paramref name="property"/> can be set on an object that already exists: one of a class, with an
+    /// accessible <c>set</c>, not <c>init</c>.
+    /// </summary>
+    public static bool CanUpdate(INamedTypeSymbol owner, IPropertySymbol property, Compilation compilation) =>
+        owner.IsReferenceType && property.SetMethod is { IsInitOnly: false } && CanWrite(property, compilation);
 
     private static CollectionShape KnownShape(INamedTypeSymbol definition) => definition.SpecialType switch
     {

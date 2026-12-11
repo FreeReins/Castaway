@@ -28,6 +28,22 @@ internal static class AttributeSource
                 From = 2,
             }
 
+            /// <summary>Who can call the generated methods.</summary>
+            internal enum MapperAccessibility
+            {
+                /// <summary>
+                /// What <see cref="MapperDefaultsAttribute"/> says, or else public when every type the class maps is public and
+                /// internal otherwise.
+                /// </summary>
+                Default = 0,
+
+                /// <summary>Public. The types mapped must be public too.</summary>
+                Public = 1,
+
+                /// <summary>Internal, even when the types mapped are public.</summary>
+                Internal = 2,
+            }
+
             /// <summary>
             /// Generates mapping methods between this class and the target type. On the assembly, it names both types,
             /// for types you can't put an attribute on: <c>[assembly: MapsTo(typeof(Source), typeof(Target))]</c>.
@@ -66,9 +82,34 @@ internal static class AttributeSource
 
                 /// <summary>Which methods to write. The default is both.</summary>
                 public MapDirection Direction { get; set; }
+
+                /// <summary>Who can call the methods. The generated class is public when any of its methods is.</summary>
+                public MapperAccessibility Accessibility { get; set; }
+
+                /// <summary>The namespace the generated class goes in. The default is the source type's.</summary>
+                public string Namespace { get; set; }
+
+                /// <summary>
+                /// Properties of either type to leave out, as <see cref="MapIgnoreAttribute"/> does, for types you can't put it
+                /// on: <c>Ignore = new[] { nameof(User.PasswordHash) }</c>. A name neither type has is a build error.
+                /// </summary>
+                public string[] Ignore { get; set; }
+
+                /// <summary>
+                /// Properties whose value the caller gives: <c>Inputs = new[] { nameof(Reply.UserName) }</c> adds a
+                /// <c>userName</c> parameter to every method that creates or updates the property's type. Nothing is read from
+                /// the property when mapping the other way.
+                /// </summary>
+                public string[] Inputs { get; set; }
+
+                /// <summary>
+                /// Maps each source object once per call, however often it's reached, so objects shared in the source are shared
+                /// in the result and objects that refer to each other can be mapped. It doesn't apply to projections.
+                /// </summary>
+                public bool PreserveReferences { get; set; }
             }
 
-            /// <summary>Default method names for every <see cref="MapsToAttribute"/> in this assembly.</summary>
+            /// <summary>Defaults for every <see cref="MapsToAttribute"/> in this assembly.</summary>
             [global::System.AttributeUsage(global::System.AttributeTargets.Assembly)]
             [global::System.Diagnostics.Conditional("CASTAWAY_USAGES")]
             internal sealed class MapperDefaultsAttribute : global::System.Attribute
@@ -78,35 +119,103 @@ internal static class AttributeSource
 
                 /// <summary>The default name of every target-to-source method.</summary>
                 public string FromMethod { get; set; }
+
+                /// <summary>Who can call the methods of every mapping that doesn't say.</summary>
+                public MapperAccessibility Accessibility { get; set; }
             }
 
-            /// <summary>Fills this property from the property with another name on the other type.</summary>
+            /// <summary>
+            /// Fills this property from the property with another name on the other type, or from a nested object's:
+            /// <c>[MapFrom("Customer.Name")]</c>. On the way back, the nested object is created or updated.
+            /// </summary>
             [global::System.AttributeUsage(global::System.AttributeTargets.Property)]
             [global::System.Diagnostics.Conditional("CASTAWAY_USAGES")]
             internal sealed class MapFromAttribute : global::System.Attribute
             {
-                /// <summary>Fills this property from <paramref name="name"/> on the other type.</summary>
+                /// <summary>Fills this property from <paramref name="name"/>, a property of the other type or a path to one.</summary>
                 public MapFromAttribute(string name)
                 {
                     Name = name;
                 }
 
-                /// <summary>The property's name on the other type.</summary>
+                /// <summary>The property's name on the other type, or the names on the way to it, joined by dots.</summary>
                 public string Name { get; }
             }
 
-            /// <summary>Leaves this property out of the mapping, in both directions.</summary>
+            /// <summary>Leaves this property out of the mapping, in both directions or only one.</summary>
             [global::System.AttributeUsage(global::System.AttributeTargets.Property)]
             [global::System.Diagnostics.Conditional("CASTAWAY_USAGES")]
             internal sealed class MapIgnoreAttribute : global::System.Attribute
             {
+                /// <summary>
+                /// The direction to leave it out of; the default is both. <see cref="MapDirection.From"/> on a property of the
+                /// class with <see cref="MapsToAttribute"/> reads it into the target but never writes it back.
+                /// </summary>
+                public MapDirection Direction { get; set; }
+            }
+
+            /// <summary>
+            /// Fills this property from the object that holds this one, when both are mapped together:
+            /// <c>[MapFromParent(nameof(Order.Id))]</c> on an order line's <c>OrderId</c>. It's left out, as with
+            /// <see cref="MapIgnoreAttribute"/>, when this type is mapped by itself.
+            /// </summary>
+            [global::System.AttributeUsage(global::System.AttributeTargets.Property)]
+            [global::System.Diagnostics.Conditional("CASTAWAY_USAGES")]
+            internal sealed class MapFromParentAttribute : global::System.Attribute
+            {
+                /// <summary>Fills this property from <paramref name="name"/> on the object that holds this one.</summary>
+                public MapFromParentAttribute(string name)
+                {
+                    Name = name;
+                }
+
+                /// <summary>The property's name on the type that holds this one.</summary>
+                public string Name { get; }
+            }
+
+            /// <summary>Reads this collection's items in the order of one of their properties.</summary>
+            [global::System.AttributeUsage(global::System.AttributeTargets.Property)]
+            [global::System.Diagnostics.Conditional("CASTAWAY_USAGES")]
+            internal sealed class MapOrderByAttribute : global::System.Attribute
+            {
+                /// <summary>Reads the items in the order of their property <paramref name="name"/>.</summary>
+                public MapOrderByAttribute(string name)
+                {
+                    Name = name;
+                }
+
+                /// <summary>The item's property to order by.</summary>
+                public string Name { get; }
+
+                /// <summary>Reads the highest value first.</summary>
+                public bool Descending { get; set; }
+            }
+
+            /// <summary>
+            /// Sets this property to a constant whenever a mapping creates or updates its type. Nothing is read from it when
+            /// mapping the other way, so the other type needs no property for it.
+            /// </summary>
+            [global::System.AttributeUsage(global::System.AttributeTargets.Property)]
+            [global::System.Diagnostics.Conditional("CASTAWAY_USAGES")]
+            internal sealed class MapValueAttribute : global::System.Attribute
+            {
+                /// <summary>Sets this property to <paramref name="value"/>, a constant of its type.</summary>
+                public MapValueAttribute(object value)
+                {
+                    Value = value;
+                }
+
+                /// <summary>The value.</summary>
+                public object Value { get; }
             }
 
             /// <summary>
             /// Converts this property with static methods of <see cref="Converter"/>. The first method converts from the
-            /// class that has <see cref="MapsToAttribute"/> to its target; the second converts back.
+            /// class that has <see cref="MapsToAttribute"/> to its target; the second converts back. A method takes the
+            /// property's value, or the whole object it's mapped from, which computes a property the other type doesn't have.
+            /// On the assembly, it names the property too, for types you can't put an attribute on.
             /// </summary>
-            [global::System.AttributeUsage(global::System.AttributeTargets.Property)]
+            [global::System.AttributeUsage(global::System.AttributeTargets.Property | global::System.AttributeTargets.Assembly, AllowMultiple = true)]
             [global::System.Diagnostics.Conditional("CASTAWAY_USAGES")]
             internal sealed class MapWithAttribute : global::System.Attribute
             {
@@ -124,6 +233,31 @@ internal static class AttributeSource
                     ToMethod = toMethod;
                     FromMethod = fromMethod;
                 }
+
+                /// <summary>Converts <paramref name="property"/> of <paramref name="type"/> with one method. Use it on the assembly.</summary>
+                public MapWithAttribute(global::System.Type type, string property, global::System.Type converter, string toMethod)
+                {
+                    Type = type;
+                    Property = property;
+                    Converter = converter;
+                    ToMethod = toMethod;
+                }
+
+                /// <summary>Converts <paramref name="property"/> of <paramref name="type"/> with one method each way. Use it on the assembly.</summary>
+                public MapWithAttribute(global::System.Type type, string property, global::System.Type converter, string toMethod, string fromMethod)
+                {
+                    Type = type;
+                    Property = property;
+                    Converter = converter;
+                    ToMethod = toMethod;
+                    FromMethod = fromMethod;
+                }
+
+                /// <summary>The type with the property, when the attribute is on the assembly; null on a property.</summary>
+                public global::System.Type Type { get; }
+
+                /// <summary>The property's name, when the attribute is on the assembly; null on a property.</summary>
+                public string Property { get; }
 
                 /// <summary>The class that holds the static methods.</summary>
                 public global::System.Type Converter { get; }

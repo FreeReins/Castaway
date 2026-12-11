@@ -125,7 +125,8 @@ internal sealed class Unflattener
             var next = flat.Path[depth + 1];
             if (depth + 2 == flat.Path.Count)
             {
-                if (Leaf(type, next, flat) is { } leaf)
+                // Two properties can read one value; the first fills it on the way back.
+                if (!parts.Exists(p => p.DestinationName == next.Name) && Leaf(type, next, flat) is { } leaf)
                 {
                     parts.Add(leaf);
                 }
@@ -140,30 +141,16 @@ internal sealed class Unflattener
             }
         }
 
-        return parts.Count == 0 ? null : new MemberMap(
-            DestinationName: property.Name,
-            SourceName: string.Empty,
-            Kind: MemberKind.Unflattened,
-            IsArgument: false,
-            CanUpdate: owner.IsReferenceType && property.SetMethod is { IsInitOnly: false } setter
-                && compilation.IsSymbolAccessibleWithin(setter, compilation.Assembly),
-            Converter: null,
-            Enum: null,
-            Builtin: null,
-            SourceShape: CollectionShape.None,
-            DestinationShape: CollectionShape.None,
-            SourceTypeName: null,
-            SourceItemKey: null,
-            SourceItemName: null,
-            DestinationItemKey: null,
-            DestinationItemName: TypeFacts.NonNullCodeName(type),
-            CheckNull: false,
-            CheckItemNull: false,
-            NullGuards: EquatableArray<string>.Empty,
-            GuardTypeName: null,
-            Parts: new EquatableArray<MemberMap>([.. parts]),
-            Labels: new MemberLabels(fromType.Name, fromType.Name, $"{owner.Name}.{property.Name}", type.Name),
-            Location: MemberClassifier.LocationOf(property, location));
+        return parts.Count == 0 ? null : MemberMap.Of(property.Name, MemberKind.Unflattened) with
+        {
+            CanUpdate = TypeFacts.CanUpdate(owner, property, compilation),
+            IsRequired = property.IsRequired,
+            IsStruct = type.IsValueType,
+            DestinationItemName = TypeFacts.NonNullCodeName(type),
+            Parts = new EquatableArray<MemberMap>([.. parts]),
+            Labels = new MemberLabels(fromType.Name, fromType.Name, $"{owner.Name}.{property.Name}", type.Name),
+            Location = MemberClassifier.LocationOf(property, location),
+        };
     }
 
     /// <summary>True when every property after <paramref name="depth"/> on the path can be set, or sets the first that can't as the problem.</summary>
@@ -188,7 +175,7 @@ internal sealed class Unflattener
     /// <summary>The value of <paramref name="leaf"/> on the object created, read from the flattened property.</summary>
     private MemberMap? Leaf(INamedTypeSymbol owner, IPropertySymbol leaf, FlatLink flat)
     {
-        var converter = ConverterAttribute.Read(fromType, flat.To);
+        var converter = ConverterAttribute.Read(fromType, flat.To, compilation);
         var method = flat.Forward ? converter?.FromMethod : converter?.ToMethod;
         var request = new ConversionRequest(fromType, flat.To, owner, leaf, leaf.Type, converter, method, IsArgument: false);
         return MemberClassifier.Classify(request, compilation, MemberClassifier.LocationOf(flat.To, location), diagnostics);

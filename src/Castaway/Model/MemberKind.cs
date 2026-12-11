@@ -36,6 +36,12 @@ internal enum MemberKind
     /// </summary>
     Unflattened,
 
+    /// <summary>A fixed value from <c>[MapValue]</c>, in <see cref="MemberMap.Literal"/>.</summary>
+    Constant,
+
+    /// <summary>A value the caller gives, from the parameter in <see cref="MemberMap.Literal"/>.</summary>
+    Input,
+
     /// <summary>
     /// A constructor argument with no value, which an error has already reported. It gets the type's default value
     /// so the rest of the generated code still compiles.

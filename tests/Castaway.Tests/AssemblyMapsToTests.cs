@@ -84,7 +84,7 @@ public class AssemblyMapsToTests
                 public int Patch { get; set; }
             }
             """);
-        await Single(run, "CAST001", 8, "B.Patch has no match on Version. Add it there, or mark it [MapIgnore].");
+        await Single(run, "CAST001", 8, "B.Patch has no match on Version. Add it there, mark it [MapIgnore], or name it in Ignore on [MapsTo].");
     }
 
     [Test]

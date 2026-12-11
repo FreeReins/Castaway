@@ -47,9 +47,16 @@ internal static class MappingChecks
     {
         foreach (var member in members)
         {
-            if (MethodTable.NeedsMethod(member) && methods.Find(member.SourceItemKey, member.DestinationItemKey) is null)
+            if (MethodTable.NeedsMethod(member) && methods.Entry(member) is null)
             {
                 var labels = member.Labels;
+                if (methods.MissingInputs(member) is { } inputs)
+                {
+                    result.Add(Diagnostic.Create(
+                        Diagnostics.NestedNeedsInputs, member.Location?.ToLocation(), labels.Source, labels.Destination, inputs));
+                    continue;
+                }
+
                 result.Add(Diagnostic.Create(
                     Diagnostics.NoConversion, member.Location?.ToLocation(), labels.Source, labels.SourceType, labels.Destination, labels.DestinationType));
             }
