@@ -383,6 +383,20 @@ internal static class Sources
 
     public const string External = ExternalSource.Text;
 
+    public const string Computed = ComputedSource.Text;
+
+    public const string Shared = SharedSource.Text;
+
+    public const string Children = ChildrenSource.Text;
+
+    public const string Paths = PathsSource.Text;
+
+    public const string Values = ValuesSource.Text;
+
+    public const string Ignored = IgnoredSource.Text;
+
+    public const string Access = AccessSource.Text;
+
     /// <summary>C# 7.3 with no nullable annotations, as in a netstandard2.0 or .NET Framework project.</summary>
     public const string Legacy = """
         using System.Collections.Generic;

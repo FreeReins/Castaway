@@ -11,7 +11,7 @@ namespace Castaway.Emit;
 internal sealed class CollectionHelpers
 {
     private readonly Dictionary<string, string> names = new();
-    private readonly List<(string Name, MemberMap Member, string Method)> pending = new();
+    private readonly List<(string Name, MemberMap Member, MappingCall Call)> pending = new();
     private readonly GeneratorOptions options;
     private readonly bool useMarshal;
 
@@ -27,15 +27,18 @@ internal sealed class CollectionHelpers
         : TypeFacts.BuildsSet(member.DestinationShape) ? TypeNames.HashSet(member.DestinationItemName!)
         : TypeNames.List(member.DestinationItemName!);
 
-    /// <summary>The name of the helper that maps <paramref name="member"/>'s items with <paramref name="method"/>.</summary>
-    public string NameFor(MemberMap member, string method)
+    /// <summary>The call that maps the items of <paramref name="read"/>, a collection of <paramref name="member"/>'s type.</summary>
+    public string Call(MemberMap member, MappingCall call, string read) => $"{NameFor(member, call)}({read}{call.Arguments})";
+
+    /// <summary>The name of the helper that maps <paramref name="member"/>'s items with <paramref name="call"/>.</summary>
+    private string NameFor(MemberMap member, MappingCall call)
     {
-        var key = $"{member.SourceTypeName}|{BuiltType(member)}|{member.CheckItemNull}|{method}";
+        var key = $"{member.SourceTypeName}|{BuiltType(member)}|{member.CheckItemNull}|{call.Method}|{call.Parameters}";
         if (!names.TryGetValue(key, out var name))
         {
             name = "MapCollection" + (names.Count + 1);
             names.Add(key, name);
-            pending.Add((name, member, method));
+            pending.Add((name, member, call));
         }
 
         return name;
@@ -49,11 +52,11 @@ internal sealed class CollectionHelpers
         // Naming a fast path can add another helper, so the list may grow while it's read.
         for (var i = 0; i < pending.Count; i++)
         {
-            var (_, member, method) = pending[i];
+            var (_, member, call) = pending[i];
             if (HasFastPaths(member))
             {
-                NameFor(AsList(member), method);
-                NameFor(AsArray(member), method);
+                NameFor(AsList(member), call);
+                NameFor(AsArray(member), call);
             }
         }
     }
@@ -63,19 +66,19 @@ internal sealed class CollectionHelpers
         // Writing a helper can add another (see WriteFastPaths), so the list may grow while it's read.
         for (var i = 0; i < pending.Count; i++)
         {
-            var (name, member, method) = pending[i];
+            var (name, member, call) = pending[i];
             code.Line();
-            Write(code, name, member, method);
+            Write(code, name, member, call);
         }
     }
 
-    private void Write(CodeWriter code, string name, MemberMap member, string method)
+    private void Write(CodeWriter code, string name, MemberMap member, MappingCall call)
     {
-        var map = member.CheckItemNull ? $"item is null ? null : {method}(item)" : $"{method}(item)";
-        code.Open($"private static {BuiltType(member)} {name}({member.SourceTypeName} source)");
+        var map = member.CheckItemNull ? $"item is null ? null : {call.MapItem("item")}" : call.MapItem("item");
+        code.Open($"private static {BuiltType(member)} {name}({member.SourceTypeName} source{call.Parameters})");
         if (HasFastPaths(member))
         {
-            WriteFastPaths(code, member, method);
+            WriteFastPaths(code, member, call);
         }
 
         if (Count(member) is { } count)
@@ -105,16 +108,16 @@ internal sealed class CollectionHelpers
     /// An interface usually holds a list or an array. Mapping those through their own helpers reads items without an
     /// interface call per item or a boxed enumerator.
     /// </summary>
-    private void WriteFastPaths(CodeWriter code, MemberMap member, string method)
+    private void WriteFastPaths(CodeWriter code, MemberMap member, MappingCall call)
     {
-        WriteFastPath(code, AsList(member), method, "list");
-        WriteFastPath(code, AsArray(member), method, "array");
+        WriteFastPath(code, AsList(member), call, "list");
+        WriteFastPath(code, AsArray(member), call, "array");
     }
 
-    private void WriteFastPath(CodeWriter code, MemberMap read, string method, string local)
+    private void WriteFastPath(CodeWriter code, MemberMap read, MappingCall call, string local)
     {
         code.Open($"if (source is {read.SourceTypeName} {local})");
-        code.Line($"return {NameFor(read, method)}({local});");
+        code.Line($"return {NameFor(read, call)}({local}{call.Passed});");
         code.Close();
     }
 

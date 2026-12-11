@@ -23,10 +23,12 @@ src/Castaway/
   Model/                 equatable records passed between pipeline steps (no symbols, so steps cache)
   Parsing/               symbols to models: MappingParser reads a class, AssemblyMappingParser the assembly attributes in
                          a file, PropertyLinker pairs properties, MemberClassifier decides how each is filled,
-                         Unflattener rebuilds the objects flattening reads on the way back
+                         Unflattener rebuilds the objects flattening reads on the way back, PairRules applies what
+                         [MapsTo] says about one mapping (Ignore, Inputs, Direction)
   Emit/                  models to code: MappingEmitter writes a class, CollectionHelpers writes the item loops,
                          UpdateWriter updates nested objects in place, ProjectionWriter writes IQueryable
-                         projections, MappingChecks reports what the code leaves out
+                         projections, SharedWriter writes the private methods of a PreserveReferences mapping,
+                         MappingChecks reports what the code leaves out
 ```
 
 Reading happens once per type: a class with `[MapsTo]` also takes the `[assembly: MapsTo]` attributes that map from

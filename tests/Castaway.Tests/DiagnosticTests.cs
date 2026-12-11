@@ -27,7 +27,7 @@ public class DiagnosticTests
         }
         """,
         7,
-        "A.Extra has no match on B. Add it there, or mark it [MapIgnore].")]
+        "A.Extra has no match on B. Add it there, mark it [MapIgnore], or name it in Ignore on [MapsTo].")]
     [Arguments(
         "CAST002",
         """
@@ -396,7 +396,7 @@ public class DiagnosticTests
             public record B(int Id, int Extra);
             """);
         await Assert.That(run.GeneratorDiagnostics.Select(d => d.Id)).IsEquivalentTo(["CAST001"]);
-        await Assert.That(run.GeneratorDiagnostics[0].GetMessage()).IsEqualTo("B.Extra has no match on A. Add it there, or mark it [MapIgnore].");
+        await Assert.That(run.GeneratorDiagnostics[0].GetMessage()).IsEqualTo("B.Extra has no match on A. Add it there, mark it [MapIgnore], or name it in Ignore on [MapsTo].");
     }
 
     [Test]

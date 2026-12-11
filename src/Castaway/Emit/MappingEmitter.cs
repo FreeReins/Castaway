@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using Castaway.Model;
-using Castaway.Parsing;
 
 namespace Castaway.Emit;
 
@@ -20,6 +19,8 @@ internal sealed class MappingEmitter
     private readonly UpdateWriter updates;
     private readonly EnumHelpers enums = new();
     private readonly BuiltinHelpers builtins = new();
+    private readonly BodyWriter bodies;
+    private readonly SharedWriter shared;
 
     private MappingEmitter(EmitInput input)
     {
@@ -27,7 +28,10 @@ internal sealed class MappingEmitter
         methods = new MethodTable(input.Methods);
         options = input.Options;
         helpers = new CollectionHelpers(options);
-        updates = new UpdateWriter(methods, helpers);
+        updates = new UpdateWriter(helpers);
+        var calls = new DirectCalls(methods);
+        bodies = new BodyWriter(code, new ValueWriter(calls, helpers, enums, builtins), updates, calls, options.UseNullableSyntax);
+        shared = new SharedWriter(code, methods, helpers, enums, builtins, updates, options.UseNullableSyntax);
     }
 
     /// <summary>
@@ -53,10 +57,15 @@ internal sealed class MappingEmitter
         code.Line($"/// <summary>Maps {model.SourceShortName} to and from other types. Written by Castaway.</summary>");
         code.Line($"[global::System.CodeDom.Compiler.GeneratedCode(\"Castaway\", \"{Version}\")]");
         code.Line("[global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]");
-        code.Open($"{(model.IsPublic ? "public" : "internal")} static class {model.ClassName}");
+
+        // The class is public when any method is. In an internal class, "public" already means no more than internal.
+        var plan = PlannedMethod.For(model, options);
+        var isPublic = plan.Exists(p => p.IsPublic);
+        string Access(PlannedMethod planned) => isPublic && !planned.IsPublic ? "internal" : "public";
+        code.Open($"{(isPublic ? "public" : "internal")} static class {model.ClassName}");
 
         var written = new List<PlannedMethod>();
-        foreach (var planned in PlannedMethod.For(model, options))
+        foreach (var planned in plan)
         {
             if (!planned.IsDuplicate)
             {
@@ -65,8 +74,8 @@ internal sealed class MappingEmitter
                     code.Line();
                 }
 
-                WriteMethod(planned);
-                WriteUpdateMethod(planned);
+                WriteMethod(planned, Access(planned));
+                WriteUpdateMethod(planned, Access(planned));
                 written.Add(planned);
             }
         }
@@ -76,15 +85,16 @@ internal sealed class MappingEmitter
         foreach (var planned in written)
         {
             code.Line();
-            WriteListMethod(planned);
+            WriteListMethod(planned, Access(planned));
         }
 
         var projections = new ProjectionWriter(methods, enums);
         foreach (var planned in written)
         {
-            projections.Write(code, planned);
+            projections.Write(code, planned, Access(planned));
         }
 
+        shared.WriteAll();
         helpers.WriteAll(code);
         enums.WriteAll(code);
         builtins.WriteAll(code);
@@ -98,28 +108,21 @@ internal sealed class MappingEmitter
         return code.ToString();
     }
 
-    private void WriteMethod(PlannedMethod planned)
+    private void WriteMethod(PlannedMethod planned, string access)
     {
         var (name, from, to) = (planned.Name, planned.From, planned.To);
         code.Line($"/// <summary>Creates a <see cref=\"{to}\"/> from <paramref name=\"source\"/>.</summary>");
         code.Line(TypeNames.AggressiveInlining);
-        code.Open($"public static {to} {name}(this {from} source)");
-        var arguments = new List<string>();
-        var assignments = new List<string>();
-        foreach (var member in planned.Members)
+        code.Open($"{access} static {to} {name}(this {from} source{InputText.Parameters(planned.Entry.Inputs)})");
+        if (planned.Pair.PreserveReferences)
         {
-            var value = Value(member);
-            if (member.IsArgument)
-            {
-                arguments.Add(value ?? (options.UseNullableSyntax ? "default!" : "default"));
-            }
-            else if (value is not null)
-            {
-                assignments.Add($"{member.DestinationName} = {value},");
-            }
+            code.Line($"return {shared.StartFor(planned.Entry).Map("source")};");
+        }
+        else
+        {
+            bodies.WriteCreate(to, planned.Members);
         }
 
-        WriteCreation(to, arguments, assignments);
         code.Close();
     }
 
@@ -128,7 +131,7 @@ internal sealed class MappingEmitter
     /// that Entity Framework tracks. Properties set only through the constructor or <c>init</c> keep their values, and
     /// nested objects and collections of them are updated in place (<see cref="UpdateWriter"/>).
     /// </summary>
-    private void WriteUpdateMethod(PlannedMethod planned)
+    private void WriteUpdateMethod(PlannedMethod planned, string access)
     {
         var members = planned.UpdateMembers;
         if (members.Count == 0)
@@ -138,55 +141,17 @@ internal sealed class MappingEmitter
 
         code.Line();
         code.Line($"/// <summary>Sets the properties of <paramref name=\"destination\"/> from <paramref name=\"source\"/>.</summary>");
-        code.Open($"public static void {planned.Name}(this {planned.From} source, {planned.To} destination)");
-        WriteUpdates(members, "destination");
-        code.Close();
-    }
-
-    /// <summary>The statements that set <paramref name="members"/> on <paramref name="owner"/>.</summary>
-    private void WriteUpdates(IEnumerable<MemberMap> members, string owner)
-    {
-        foreach (var member in members)
+        code.Open($"{access} static void {planned.Name}(this {planned.From} source, {planned.To} destination{InputText.Parameters(planned.Entry.Inputs)})");
+        if (planned.Pair.PreserveReferences)
         {
-            if (member.Kind == MemberKind.Unflattened)
-            {
-                WriteUnflattenedUpdate(member, owner);
-            }
-            else if (!updates.TryWrite(code, member, owner) && Value(member) is { } value)
-            {
-                code.Line($"{owner}.{member.DestinationName} = {value};");
-            }
+            code.Line($"{shared.UpdateFor(planned.Entry)}(source, destination{shared.StartFor(planned.Entry).Arguments});");
         }
-    }
-
-    /// <summary>
-    /// Sets the properties of an object unflattening rebuilds on the one <paramref name="owner"/> already holds, so an
-    /// entity keeps the values the flattened type doesn't carry. It's created when it's null, and replaced when none
-    /// of its properties can be set in place: a struct, or a class of <c>init</c> properties.
-    /// </summary>
-    private void WriteUnflattenedUpdate(MemberMap member, string owner)
-    {
-        var target = owner + "." + member.DestinationName;
-        var inPlace = new List<MemberMap>();
-        foreach (var part in member.Parts)
+        else
         {
-            if (part.CanUpdate)
-            {
-                inPlace.Add(part);
-            }
+            bodies.WriteUpdates(members, "destination");
+            ParentKeyWriter.Write(code, members, "destination", updating: true);
         }
 
-        if (inPlace.Count == 0)
-        {
-            Lines($"{target} = {Unflattened(member)};");
-            return;
-        }
-
-        code.Open($"if ({target} is null)");
-        Lines($"{target} = {Unflattened(member)};");
-        code.Close();
-        code.Open("else");
-        WriteUpdates(inPlace, target);
         code.Close();
     }
 
@@ -195,199 +160,21 @@ internal sealed class MappingEmitter
     /// helpers as a collection property, so a list or an array underneath is read directly and the result is sized
     /// from the count.
     /// </summary>
-    private void WriteListMethod(PlannedMethod planned)
+    private void WriteListMethod(PlannedMethod planned, string access)
     {
         var (from, to) = (planned.From, planned.To);
-        var items = new MemberMap(
-            DestinationName: string.Empty,
-            SourceName: string.Empty,
-            Kind: MemberKind.NestedCollection,
-            IsArgument: false,
-            CanUpdate: false,
-            Converter: null,
-            Enum: null,
-            Builtin: null,
-            SourceShape: CollectionShape.IEnumerable,
-            DestinationShape: CollectionShape.List,
-            SourceTypeName: TypeNames.Enumerable(from),
-            SourceItemKey: null,
-            SourceItemName: from,
-            DestinationItemKey: null,
-            DestinationItemName: to,
-            CheckNull: false,
-            CheckItemNull: false,
-            NullGuards: EquatableArray<string>.Empty,
-            GuardTypeName: null,
-            Parts: EquatableArray<MemberMap>.Empty,
-            Labels: new MemberLabels(string.Empty, string.Empty, string.Empty, string.Empty),
-            Location: null);
-        var helper = helpers.NameFor(items, model.QualifiedClassName + "." + planned.Name);
+        var items = MemberMap.Of(string.Empty, MemberKind.NestedCollection) with
+        {
+            SourceShape = CollectionShape.IEnumerable,
+            DestinationShape = CollectionShape.List,
+            SourceTypeName = TypeNames.Enumerable(from),
+            SourceItemName = from,
+            DestinationItemName = to,
+        };
+        var call = planned.Pair.PreserveReferences ? shared.StartFor(planned.Entry) : InputText.Call(planned.Entry.Method, planned.Entry.Inputs);
         code.Line($"/// <summary>Creates a <see cref=\"{to}\"/> from each item of <paramref name=\"source\"/>, in order.</summary>");
-        code.Open($"public static {TypeNames.List(to)} {planned.ListName}(this {TypeNames.Enumerable(from)} source)");
-        code.Line($"return {helper}(source);");
+        code.Open($"{access} static {TypeNames.List(to)} {planned.ListName}(this {TypeNames.Enumerable(from)} source{InputText.Parameters(planned.Entry.Inputs)})");
+        code.Line($"return {helpers.Call(items, call, "source")};");
         code.Close();
     }
-
-    /// <summary>
-    /// <c>return new T(arguments) { assignments };</c>, one argument or assignment per line. The braces are left
-    /// out when the constructor sets everything.
-    /// </summary>
-    private void WriteCreation(string type, List<string> arguments, List<string> assignments)
-    {
-        var hasInitializer = arguments.Count == 0 || assignments.Count > 0;
-        if (arguments.Count == 0)
-        {
-            code.Line($"return new {type}");
-        }
-        else
-        {
-            code.Line($"return new {type}(");
-            for (var i = 0; i < arguments.Count; i++)
-            {
-                var end = i < arguments.Count - 1 ? "," : hasInitializer ? ")" : ");";
-                Lines($"    {Indent(arguments[i])}{end}");
-            }
-        }
-
-        if (hasInitializer)
-        {
-            code.Line("{");
-            foreach (var assignment in assignments)
-            {
-                Lines("    " + Indent(assignment));
-            }
-
-            code.Line("};");
-        }
-    }
-
-    /// <summary>The expression that fills <paramref name="member"/>, or null when there's none (CAST005).</summary>
-    private string? Value(MemberMap member)
-    {
-        if (member.Kind == MemberKind.Missing)
-        {
-            return null;
-        }
-
-        if (member.Kind == MemberKind.Direct)
-        {
-            return "source." + NullConditional(member);
-        }
-
-        if (member.Kind == MemberKind.Unflattened)
-        {
-            return Unflattened(member);
-        }
-
-        var value = Converted(member, "source." + member.SourceName);
-        if (value is null || member.NullGuards.Count == 0)
-        {
-            return value;
-        }
-
-        var checks = new List<string>();
-        foreach (var guard in member.NullGuards)
-        {
-            checks.Add($"source.{guard} is null");
-        }
-
-        var empty = member.GuardTypeName is null ? "null" : $"default({member.GuardTypeName})";
-        return $"{string.Join(" || ", checks)} ? {empty} : {value}";
-    }
-
-    /// <summary>
-    /// <c>new Customer { Name = source.CustomerName }</c>, over several lines, for an object unflattening rebuilds. A
-    /// part with no value (CAST005) is left out.
-    /// </summary>
-    private string Unflattened(MemberMap member)
-    {
-        var lines = new List<string> { "new " + member.DestinationItemName, "{" };
-        foreach (var part in member.Parts)
-        {
-            if (Value(part) is { } value)
-            {
-                lines.Add("    " + Indent($"{part.DestinationName} = {value},"));
-            }
-        }
-
-        lines.Add("}");
-        return string.Join("\n", lines);
-    }
-
-    /// <summary>Writes <paramref name="text"/> line by line, so a value over several lines keeps its indentation.</summary>
-    private void Lines(string text)
-    {
-        foreach (var line in text.Split('\n'))
-        {
-            code.Line(line);
-        }
-    }
-
-    /// <summary>Indents every line after the first by one level, for text placed inside another.</summary>
-    private static string Indent(string text) => text.Replace("\n", "\n    ");
-
-    /// <summary>The path with <c>?.</c> after each part that's checked for null: <c>Customer?.Name</c>.</summary>
-    private static string NullConditional(MemberMap member)
-    {
-        var path = member.SourceName;
-        for (var i = member.NullGuards.Count - 1; i >= 0; i--)
-        {
-            var end = member.NullGuards[i].Length;
-            path = path.Substring(0, end) + "?" + path.Substring(end);
-        }
-
-        return path;
-    }
-
-    /// <summary>The value of a member that isn't a plain read, before any null guard of a flattened path.</summary>
-    private string? Converted(MemberMap member, string read)
-    {
-        if (member.Kind == MemberKind.Converter)
-        {
-            return $"{member.Converter}({read})";
-        }
-
-        if (member.Kind == MemberKind.Enum)
-        {
-            return enums.Convert(member, read);
-        }
-
-        if (member.Kind == MemberKind.EnumCollection)
-        {
-            return OrNull(member, read, $"{helpers.NameFor(member, enums.NameFor(member.Enum!))}({read})");
-        }
-
-        if (member.Kind == MemberKind.Builtin)
-        {
-            return BuiltinHelpers.Convert(member, read, "is null");
-        }
-
-        if (member.Kind == MemberKind.BuiltinCollection)
-        {
-            return OrNull(member, read, $"{helpers.NameFor(member, builtins.NameFor(member.Builtin!))}({read})");
-        }
-
-        if (member.Kind == MemberKind.CopyCollection)
-        {
-            return OrNull(member, read, Copy(member, read));
-        }
-
-        var method = methods.Find(member.SourceItemKey, member.DestinationItemKey);
-        if (method is null)
-        {
-            return null;
-        }
-
-        var call = member.Kind == MemberKind.Nested ? method : helpers.NameFor(member, method);
-        return OrNull(member, read, $"{call}({read})");
-    }
-
-    /// <summary>Copies plain values with the framework's own bulk copy (an array copy underneath).</summary>
-    private static string Copy(MemberMap member, string read) =>
-        TypeFacts.BuildsArray(member.DestinationShape)
-            ? $"{TypeNames.ToArray}({read})"
-            : $"new {CollectionHelpers.BuiltType(member)}({read})";
-
-    private static string OrNull(MemberMap member, string read, string value) =>
-        member.CheckNull ? $"{read} is null ? null : {value}" : value;
 }

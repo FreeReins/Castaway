@@ -9,6 +9,13 @@ public class CachingTests
     [Test]
     [Arguments(nameof(Sources.Nested))]
     [Arguments(nameof(Sources.External))]
+    [Arguments(nameof(Sources.Computed))]
+    [Arguments(nameof(Sources.Shared))]
+    [Arguments(nameof(Sources.Children))]
+    [Arguments(nameof(Sources.Paths))]
+    [Arguments(nameof(Sources.Values))]
+    [Arguments(nameof(Sources.Ignored))]
+    [Arguments(nameof(Sources.Access))]
     public async Task An_unrelated_edit_leaves_every_step_cached(string name)
     {
         var compilation = GeneratorHarness.Compilation((string)typeof(Sources).GetField(name)!.GetValue(null)!);

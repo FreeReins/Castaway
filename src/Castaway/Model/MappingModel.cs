@@ -1,10 +1,12 @@
 namespace Castaway.Model;
 
 /// <summary>Everything needed to write one <c>&lt;Source&gt;Mapping</c> class. Holds no symbols or syntax.</summary>
-/// <param name="Namespace">The namespace of the type with <c>[MapsTo]</c>, or null for the global namespace.</param>
+/// <param name="Namespace">
+/// The namespace of the class: the one named on <c>[MapsTo]</c> or else the source type's, or null for the global one.
+/// </param>
 /// <param name="ClassName">The generated class.</param>
 /// <param name="HintName">The generated file. Unique per type, even when class names clash.</param>
-/// <param name="IsPublic">True when the generated class can be public.</param>
+/// <param name="TypesArePublic">True when every type mapped is public, so the class is too unless a setting says otherwise.</param>
 /// <param name="SourceShortName">The type's own name, for the class's summary.</param>
 /// <param name="TypeName">The type's name with its containing types, for messages.</param>
 /// <param name="Pairs">One per <c>[MapsTo]</c>.</param>
@@ -14,7 +16,7 @@ internal sealed record MappingModel(
     string? Namespace,
     string ClassName,
     string HintName,
-    bool IsPublic,
+    bool TypesArePublic,
     string SourceShortName,
     string TypeName,
     EquatableArray<PairModel> Pairs,

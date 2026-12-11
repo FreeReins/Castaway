@@ -18,6 +18,13 @@ public class OutputTests
     [Arguments(nameof(Sources.Enums))]
     [Arguments(nameof(Sources.Conversions))]
     [Arguments(nameof(Sources.External))]
+    [Arguments(nameof(Sources.Computed))]
+    [Arguments(nameof(Sources.Shared))]
+    [Arguments(nameof(Sources.Children))]
+    [Arguments(nameof(Sources.Paths))]
+    [Arguments(nameof(Sources.Values))]
+    [Arguments(nameof(Sources.Ignored))]
+    [Arguments(nameof(Sources.Access))]
     public async Task Writes_the_expected_code(string name)
     {
         var source = (string)typeof(Sources).GetField(name)!.GetValue(null)!;

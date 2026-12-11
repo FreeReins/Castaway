@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Castaway.Model;
 
 namespace Castaway.Emit;
@@ -10,12 +11,19 @@ internal sealed class MethodTable
 {
     private readonly Dictionary<(string Source, string Destination), MethodEntry> methods = new();
 
-    /// <summary>Builds the table. A later entry for the same two types replaces an earlier one.</summary>
+    /// <summary>
+    /// Builds the table. A later entry for the same two types replaces an earlier one, except that one with inputs,
+    /// which nested properties can't call, never replaces one without.
+    /// </summary>
     public MethodTable(EquatableArray<MethodEntry> entries)
     {
         foreach (var entry in entries)
         {
-            methods[(entry.SourceKey, entry.DestinationKey)] = entry;
+            var key = (entry.SourceKey, entry.DestinationKey);
+            if (entry.Inputs.Count == 0 || !methods.TryGetValue(key, out var earlier) || earlier.Inputs.Count > 0)
+            {
+                methods[key] = entry;
+            }
         }
     }
 
@@ -31,21 +39,43 @@ internal sealed class MethodTable
         {
             if (pair.EmitTo)
             {
-                var method = mapping.QualifiedClassName + "." + ToName(pair, options);
-                entries.Add(new MethodEntry(
-                    pair.SourceKey, pair.TargetKey, method, PlannedMethod.Updates(pair.ToMembers), pair.ToKey, pair.TargetName, pair.ToMembers));
+                entries.Add(ToEntry(mapping, pair, options));
             }
 
             if (pair.EmitFrom)
             {
-                var method = mapping.QualifiedClassName + "." + FromName(pair, options);
-                entries.Add(new MethodEntry(
-                    pair.TargetKey, pair.SourceKey, method, PlannedMethod.Updates(pair.FromMembers), pair.FromKey, pair.SourceName, pair.FromMembers));
+                entries.Add(FromEntry(mapping, pair, options));
             }
         }
 
         return new EquatableArray<MethodEntry>([.. entries]);
     }
+
+    /// <summary>The method that maps the pair's source to its target.</summary>
+    public static MethodEntry ToEntry(MappingModel mapping, PairModel pair, GeneratorOptions options) => new(
+        pair.SourceKey,
+        pair.TargetKey,
+        mapping.QualifiedClassName + "." + ToName(pair, options),
+        PlannedMethod.Updates(pair.ToMembers),
+        pair.ToKey,
+        pair.SourceName,
+        pair.TargetName,
+        pair.AreClasses,
+        pair.ToInputs,
+        pair.ToMembers);
+
+    /// <summary>The method that maps the pair's target back to its source.</summary>
+    public static MethodEntry FromEntry(MappingModel mapping, PairModel pair, GeneratorOptions options) => new(
+        pair.TargetKey,
+        pair.SourceKey,
+        mapping.QualifiedClassName + "." + FromName(pair, options),
+        PlannedMethod.Updates(pair.FromMembers),
+        pair.FromKey,
+        pair.TargetName,
+        pair.SourceName,
+        pair.AreClasses,
+        pair.FromInputs,
+        pair.FromMembers);
 
     /// <summary>Every mapping's methods, in one list.</summary>
     public static EquatableArray<MethodEntry> Join(IEnumerable<EquatableArray<MethodEntry>> parts)
@@ -101,9 +131,20 @@ internal sealed class MethodTable
     /// <summary>True for members filled by calling another mapping's method.</summary>
     public static bool NeedsMethod(MemberMap member) => member.Kind is MemberKind.Nested or MemberKind.NestedCollection;
 
-    public string? Find(string? source, string? destination) => Entry(source, destination)?.Method;
+    /// <summary>
+    /// The method that maps the member's value, or one item of it. One that takes inputs isn't found, since a nested
+    /// mapping has none to give.
+    /// </summary>
+    public MethodEntry? Entry(MemberMap member) =>
+        Entry(member.SourceItemKey, member.DestinationItemKey) is { Inputs.Count: 0 } entry ? entry : null;
 
-    public MethodEntry? Entry(string? source, string? destination) =>
+    /// <summary>The inputs of the only method that could map the member, for messages, or null.</summary>
+    public string? MissingInputs(MemberMap member) =>
+        Entry(member.SourceItemKey, member.DestinationItemKey) is { Inputs.Count: > 0 } entry
+            ? string.Join(", ", entry.Inputs.Select(i => i.Name))
+            : null;
+
+    private MethodEntry? Entry(string? source, string? destination) =>
         source is not null && destination is not null && methods.TryGetValue((source, destination), out var entry) ? entry : null;
 
     private static void AddWanted(HashSet<(string?, string?)> wanted, EquatableArray<MemberMap> members)

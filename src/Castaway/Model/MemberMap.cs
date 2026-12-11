@@ -2,7 +2,10 @@ namespace Castaway.Model;
 
 /// <summary>One destination property or constructor argument, and how to fill it.</summary>
 /// <param name="DestinationName">The property written, or the constructor parameter.</param>
-/// <param name="SourceName">The property read, or the dotted path of a flattened value (<c>Customer.Name</c>).</param>
+/// <param name="SourceName">
+/// The property read, or the dotted path of a flattened value (<c>Customer.Name</c>). Empty for a converter that takes
+/// the whole source.
+/// </param>
 /// <param name="Kind">How the value is converted.</param>
 /// <param name="IsArgument">True when the value is passed to the constructor rather than set in the initializer.</param>
 /// <param name="CanUpdate">
@@ -53,4 +56,48 @@ internal sealed record MemberMap(
     string? GuardTypeName,
     EquatableArray<MemberMap> Parts,
     MemberLabels Labels,
-    LocationInfo? Location);
+    LocationInfo? Location)
+{
+    /// <summary>For <see cref="MemberKind.Constant"/>: the value, as written in code. For <see cref="MemberKind.Input"/>: the parameter.</summary>
+    public string? Literal { get; init; }
+
+    /// <summary>True for a <c>required</c> property, which can only be set while the object is created.</summary>
+    public bool IsRequired { get; init; }
+
+    /// <summary>For <see cref="MemberKind.Unflattened"/>: true when the object created is a struct, which is never null.</summary>
+    public bool IsStruct { get; init; }
+
+    /// <summary>For collections: the order to read the items in, or null to read them as they come.</summary>
+    public ItemOrder? Order { get; init; }
+
+    /// <summary>For nested kinds: the properties each nested object takes from the one created here.</summary>
+    public EquatableArray<ParentKey> ParentKeys { get; init; }
+
+    /// <summary>The value read from <paramref name="root"/>, the variable that holds the source.</summary>
+    public string Read(string root) => SourceName.Length == 0 ? root : root + "." + SourceName;
+
+    /// <summary>A member with nothing set but its name and kind, for the kinds that don't convert a property's value.</summary>
+    public static MemberMap Of(string destinationName, MemberKind kind) => new(
+        DestinationName: destinationName,
+        SourceName: string.Empty,
+        Kind: kind,
+        IsArgument: false,
+        CanUpdate: false,
+        Converter: null,
+        Enum: null,
+        Builtin: null,
+        SourceShape: CollectionShape.None,
+        DestinationShape: CollectionShape.None,
+        SourceTypeName: null,
+        SourceItemKey: null,
+        SourceItemName: null,
+        DestinationItemKey: null,
+        DestinationItemName: null,
+        CheckNull: false,
+        CheckItemNull: false,
+        NullGuards: EquatableArray<string>.Empty,
+        GuardTypeName: null,
+        Parts: EquatableArray<MemberMap>.Empty,
+        Labels: new MemberLabels(string.Empty, string.Empty, string.Empty, string.Empty),
+        Location: null);
+}

@@ -25,14 +25,54 @@ internal static class PairBuilder
         var emitTo = direction != 2 && CheckCreatable(target, compilation, location, diagnostics, out toConstructor);
         var emitFrom = direction != 1 && CheckCreatable(source, compilation, location, diagnostics, out fromConstructor);
 
-        var links = PropertyLinker.Link(source, target, compilation, location, diagnostics, out var flats);
+        var rules = PairRules.Read(source, target, attribute, location, diagnostics);
+        CheckOrders(source, compilation, location, diagnostics);
+        CheckOrders(target, compilation, location, diagnostics);
+        var links = PropertyLinker.Link(source, target, rules, compilation, location, diagnostics, out var flats, out var computed, out var dropped);
         for (var i = 0; i < links.Count; i++)
         {
-            links[i] = links[i] with { Converter = Converter(source, target, links[i], location, diagnostics) };
+            links[i] = links[i] with { Converter = Converter(source, target, links[i], compilation, location, diagnostics) };
         }
 
-        var toMembers = emitTo ? Members(source, target, toConstructor, links, flats, true, compilation, location, diagnostics) : [];
-        var fromMembers = emitFrom ? Members(target, source, fromConstructor, links, flats, false, compilation, location, diagnostics) : [];
+        var toValues = FixedValues.Build(target, toConstructor, emitTo, rules, compilation, location, diagnostics);
+        var fromValues = FixedValues.Build(source, fromConstructor, emitFrom, rules, compilation, location, diagnostics);
+        var toInputs = EquatableArray<MethodInput>.Empty;
+        var fromInputs = EquatableArray<MethodInput>.Empty;
+        if (emitTo)
+        {
+            toValues.AddRange(ComputedValues.Build(source, target, computed, rules, true, compilation, location, diagnostics));
+            toValues.AddRange(InputValues.Build(target, toConstructor, rules, compilation, location, diagnostics, out toInputs));
+        }
+
+        if (emitFrom)
+        {
+            fromValues.AddRange(ComputedValues.Build(target, source, computed, rules, false, compilation, location, diagnostics));
+            fromValues.AddRange(InputValues.Build(source, fromConstructor, rules, compilation, location, diagnostics, out fromInputs));
+        }
+
+        var toMembers = emitTo ? Members(source, target, toConstructor, links, flats, toValues, rules, true, compilation, location, diagnostics) : [];
+        var fromMembers = emitFrom ? Members(target, source, fromConstructor, links, flats, fromValues, rules, false, compilation, location, diagnostics) : [];
+
+        if (emitTo)
+        {
+            RequiredProperties.Check(target, toConstructor, toMembers, links, dropped, rules, true, location, diagnostics);
+        }
+
+        if (emitFrom)
+        {
+            RequiredProperties.Check(source, fromConstructor, fromMembers, links, dropped, rules, false, location, diagnostics);
+        }
+
+        // An input's type is part of the method's signature, so it limits the access as the mapped types do.
+        var typesArePublic = TypeFacts.IsPublic(source) && TypeFacts.IsPublic(target);
+        if (typesArePublic && (InputValues.HiddenType(toValues) ?? InputValues.HiddenType(fromValues)) is { } hidden)
+        {
+            typesArePublic = false;
+            if (MapsToReader.Access(attribute) == MethodAccess.Public)
+            {
+                diagnostics.Add(DiagnosticInfo.Create(Diagnostics.CannotBePublic, location, source.Name, target.Name, TypeFacts.Display(hidden)));
+            }
+        }
 
         return new PairModel(
             SourceName: TypeFacts.NonNullCodeName(source),
@@ -47,14 +87,30 @@ internal static class PairBuilder
             FromMethod: AttributeReader.Named(attribute, "FromMethod") as string,
             ToMembers: new EquatableArray<MemberMap>([.. toMembers]),
             FromMembers: new EquatableArray<MemberMap>([.. fromMembers]),
+            ToInputs: toInputs,
+            FromInputs: fromInputs,
             ToKey: emitTo ? KeyFinder.Find(target, toMembers, compilation) : null,
             FromKey: emitFrom ? KeyFinder.Find(source, fromMembers, compilation) : null,
+            Access: MapsToReader.Access(attribute),
+            TypesArePublic: typesArePublic,
+            AreClasses: source.IsReferenceType && target.IsReferenceType,
+            PreserveReferences: AttributeReader.Named(attribute, "PreserveReferences") is true,
             Location: location);
+    }
+
+    /// <summary>Reports every <c>[MapOrderBy]</c> that can't work, including on a type this mapping only writes.</summary>
+    private static void CheckOrders(INamedTypeSymbol type, Compilation compilation, LocationInfo? location, List<DiagnosticInfo> diagnostics)
+    {
+        foreach (var property in TypeFacts.Properties(type))
+        {
+            ItemOrderReader.Read(property.ContainingType, property, compilation, location, diagnostics);
+        }
     }
 
     /// <summary>
     /// The members of one method: the constructor's arguments first, in order, then the properties the initializer
-    /// sets, linked ones, then flattened ones, then the objects unflattening rebuilds. A property the constructor fills
+    /// sets, linked ones, then flattened ones, then the objects unflattening rebuilds and the
+    /// <paramref name="values"/> known already: fixed, computed and given ones. A property the constructor fills
     /// isn't set again.
     /// </summary>
     private static List<MemberMap> Members(
@@ -63,6 +119,8 @@ internal static class PairBuilder
         IMethodSymbol? constructor,
         List<PropertyLink> links,
         List<FlatLink> flats,
+        List<(IPropertySymbol Property, MemberMap Member)> values,
+        PairRules rules,
         bool forward,
         CSharpCompilation compilation,
         LocationInfo? location,
@@ -70,12 +128,13 @@ internal static class PairBuilder
     {
         var members = new List<MemberMap>();
         var filled = new HashSet<IPropertySymbol>(SymbolEqualityComparer.Default);
-        var rebuilt = Unflattener.Build(fromType, toType, constructor, flats, forward, compilation, location, diagnostics);
+        var made = Unflattener.Build(fromType, toType, constructor, flats.FindAll(f => !rules.Skips(f, forward)), forward, compilation, location, diagnostics);
+        made.AddRange(values);
         var arguments = ArgumentMatcher.Match(
-            constructor, fromType, toType, links, flats, rebuilt, forward, compilation, location, diagnostics, filled, out var rebuiltArguments);
+            constructor, fromType, toType, links, flats, made, rules, forward, compilation, location, diagnostics, filled, out var madeArguments);
         for (var i = 0; i < arguments.Count; i++)
         {
-            var argument = arguments[i] is { } request ? MemberClassifier.Classify(request, compilation, location, diagnostics) : rebuiltArguments[i];
+            var argument = arguments[i] is { } request ? MemberClassifier.Classify(request, compilation, location, diagnostics) : madeArguments[i];
             members.Add(argument ?? MemberClassifier.Missing(constructor!.Parameters[i]));
         }
 
@@ -83,7 +142,7 @@ internal static class PairBuilder
         {
             var from = link.From(forward);
             var to = link.To(forward);
-            if (!filled.Contains(to) && TypeFacts.CanRead(from, compilation) && TypeFacts.CanWrite(to, compilation))
+            if (!filled.Contains(to) && !rules.Skips(link, forward) && TypeFacts.CanRead(from, compilation) && TypeFacts.CanWrite(to, compilation))
             {
                 var request = new ConversionRequest(fromType, from, toType, to, to.Type, link.Converter, link.ConverterMethod(forward), IsArgument: false);
                 if (MemberClassifier.Classify(request, compilation, location, diagnostics) is { } member)
@@ -95,9 +154,9 @@ internal static class PairBuilder
 
         foreach (var flat in flats)
         {
-            if (flat.Forward == forward && !filled.Contains(flat.To) && TypeFacts.CanWrite(flat.To, compilation))
+            if (flat.Forward == forward && !rules.Skips(flat, forward) && !filled.Contains(flat.To) && TypeFacts.CanWrite(flat.To, compilation))
             {
-                var request = flat.Request(fromType, toType, flat.To, flat.To.Type, isArgument: false);
+                var request = flat.Request(fromType, toType, flat.To, flat.To.Type, isArgument: false, compilation);
                 if (MemberClassifier.Classify(request, compilation, location, diagnostics) is { } member)
                 {
                     members.Add(member);
@@ -105,9 +164,9 @@ internal static class PairBuilder
             }
         }
 
-        foreach (var (root, member) in rebuilt)
+        foreach (var (property, member) in made)
         {
-            if (!filled.Contains(root) && TypeFacts.CanWrite(root, compilation))
+            if (!filled.Contains(property) && TypeFacts.CanWrite(property, compilation))
             {
                 members.Add(member);
             }
@@ -151,11 +210,12 @@ internal static class PairBuilder
         INamedTypeSymbol source,
         INamedTypeSymbol target,
         PropertyLink link,
+        Compilation compilation,
         LocationInfo? location,
         List<DiagnosticInfo> diagnostics)
     {
-        var onSource = ConverterAttribute.Read(source, link.Source);
-        var onTarget = ConverterAttribute.Read(target, link.Target);
+        var onSource = ConverterAttribute.Read(source, link.Source, compilation);
+        var onTarget = ConverterAttribute.Read(target, link.Target, compilation);
         if (onSource is not null && onTarget is not null)
         {
             diagnostics.Add(DiagnosticInfo.Create(

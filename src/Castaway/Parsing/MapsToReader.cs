@@ -36,6 +36,10 @@ internal static class MapsToReader
     public static INamedTypeSymbol? Target(AttributeData attribute) =>
         Valid(AttributeReader.Argument(attribute, attribute.ConstructorArguments.Length - 1));
 
+    /// <summary>The <c>Accessibility</c> set on <c>[MapsTo]</c> or <c>[MapperDefaults]</c>.</summary>
+    public static MethodAccess Access(AttributeData attribute) =>
+        (MethodAccess)(AttributeReader.Named(attribute, "Accessibility") as int? ?? 0);
+
     public static LocationInfo? LocationOf(AttributeData attribute) =>
         LocationInfo.From(attribute.ApplicationSyntaxReference?.GetSyntax().GetLocation());
 

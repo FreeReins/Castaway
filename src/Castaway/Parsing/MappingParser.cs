@@ -10,21 +10,21 @@ namespace Castaway.Parsing;
 /// <summary>
 /// Reads a class with <c>[MapsTo]</c> into a <see cref="MappingModel"/>. The class's model also takes every
 /// <c>[assembly: MapsTo]</c> that maps from it, so a type gets one model and one file however its mappings are
-/// declared.
+/// declared, or one per namespace when they name several.
 /// </summary>
 internal static class MappingParser
 {
     /// <summary>
-    /// The model for the type, or null when this is a later part of a partial type: the part with the first
-    /// <c>[MapsTo]</c> reads every part's attributes, so the type gets one model and one file.
+    /// The type's models, or none when this is a later part of a partial type: the part with the first
+    /// <c>[MapsTo]</c> reads every part's attributes, so the type isn't read twice.
     /// </summary>
-    public static MappingModel? Parse(GeneratorAttributeSyntaxContext context, CancellationToken token)
+    public static List<MappingModel> Parse(GeneratorAttributeSyntaxContext context, CancellationToken token)
     {
         var source = (INamedTypeSymbol)context.TargetSymbol;
         var onClass = MapsToReader.On(source);
         if (!IsFirstPart(context.TargetNode, onClass))
         {
-            return null;
+            return new List<MappingModel>();
         }
 
         var compilation = (CSharpCompilation)context.SemanticModel.Compilation;
@@ -51,8 +51,11 @@ internal static class MappingParser
     public static bool HasClassAttribute(INamedTypeSymbol type, Compilation compilation) =>
         SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, compilation.Assembly) && MapsToReader.On(type).Count > 0;
 
-    /// <summary>The model for <paramref name="source"/> with one pair per attribute in <paramref name="attributes"/>.</summary>
-    public static MappingModel Build(
+    /// <summary>
+    /// The models for <paramref name="source"/>, with one pair per attribute in <paramref name="attributes"/>. There's
+    /// one model, unless attributes name different namespaces for the class: then there's one for each.
+    /// </summary>
+    public static List<MappingModel> Build(
         INamedTypeSymbol source,
         List<AttributeData> attributes,
         LocationInfo? location,
@@ -60,46 +63,79 @@ internal static class MappingParser
         List<DiagnosticInfo> diagnostics,
         CancellationToken token)
     {
-        var pairs = new List<PairModel>();
-        var chain = new List<string>();
-        for (var current = source; current is not null; current = current.ContainingType)
-        {
-            chain.Insert(0, current.Name);
-        }
-
-        var ns = source.ContainingNamespace.IsGlobalNamespace ? null : source.ContainingNamespace.ToDisplayString();
-        var className = string.Concat(chain) + "Mapping";
-
-        // Dots between containing types keep Outer.Inner and OuterInner apart, so two files never share a name.
-        var hintName = (ns is null ? string.Empty : ns + ".") + string.Join(".", chain) + "Mapping.g.cs";
-        var isPublic = true;
-
-        if (Check(source, location, diagnostics, ref isPublic))
+        var sourceIsPublic = true;
+        var drafts = new List<MappingDraft>();
+        if (Check(source, location, diagnostics, ref sourceIsPublic))
         {
             foreach (var attribute in attributes)
             {
                 token.ThrowIfCancellationRequested();
-                if (MapsToReader.Target(attribute) is { } target)
+                if (MapsToReader.Target(attribute) is not { } target)
                 {
-                    var targetLocation = MapsToReader.LocationOf(attribute) ?? location;
-                    if (Check(target, targetLocation, diagnostics, ref isPublic))
-                    {
-                        pairs.Add(PairBuilder.Build(source, target, attribute, compilation, diagnostics));
-                    }
+                    continue;
+                }
+
+                var targetLocation = MapsToReader.LocationOf(attribute) ?? location;
+                var ns = Namespace(source, attribute, targetLocation, diagnostics);
+                var draft = drafts.Find(d => d.Namespace == ns);
+                if (draft is null)
+                {
+                    draft = new MappingDraft(source, ns) { IsPublic = sourceIsPublic };
+                    drafts.Add(draft);
+                }
+
+                var targetIsPublic = true;
+                if (Check(target, targetLocation, draft.Diagnostics, ref targetIsPublic))
+                {
+                    CheckAccess(source, target, attribute, targetLocation, draft.Diagnostics);
+                    draft.IsPublic &= targetIsPublic;
+                    draft.Pairs.Add(PairBuilder.Build(source, target, attribute, compilation, draft.Diagnostics));
                 }
             }
         }
 
-        return new MappingModel(
-            ns,
-            className,
-            hintName,
-            isPublic,
-            source.Name,
-            string.Join(".", chain),
-            new EquatableArray<PairModel>([.. pairs]),
-            new EquatableArray<DiagnosticInfo>([.. diagnostics]),
-            location);
+        if (drafts.Count == 0)
+        {
+            drafts.Add(new MappingDraft(source, MappingDraft.NamespaceOf(source)));
+        }
+
+        // Problems with the type itself go with its first model, so they're reported once.
+        drafts[0].Diagnostics.InsertRange(0, diagnostics);
+        return drafts.ConvertAll(d => d.ToModel(location));
+    }
+
+    /// <summary>The namespace for the class: the one the attribute names, or else the source type's.</summary>
+    private static string? Namespace(INamedTypeSymbol source, AttributeData attribute, LocationInfo? location, List<DiagnosticInfo> diagnostics)
+    {
+        if (AttributeReader.Named(attribute, "Namespace") is not string name)
+        {
+            return MappingDraft.NamespaceOf(source);
+        }
+
+        foreach (var part in name.Split('.'))
+        {
+            if (!SyntaxFacts.IsValidIdentifier(part) || SyntaxFacts.GetKeywordKind(part) != SyntaxKind.None)
+            {
+                diagnostics.Add(DiagnosticInfo.Create(Diagnostics.InvalidNamespace, location, name));
+                return MappingDraft.NamespaceOf(source);
+            }
+        }
+
+        return name;
+    }
+
+    /// <summary>Reports a mapping set to public between types that aren't: its methods wouldn't compile.</summary>
+    private static void CheckAccess(
+        INamedTypeSymbol source, INamedTypeSymbol target, AttributeData attribute, LocationInfo? location, List<DiagnosticInfo> diagnostics)
+    {
+        if (MapsToReader.Access(attribute) == MethodAccess.Public)
+        {
+            var hidden = !TypeFacts.IsPublic(source) ? source : !TypeFacts.IsPublic(target) ? target : null;
+            if (hidden is not null)
+            {
+                diagnostics.Add(DiagnosticInfo.Create(Diagnostics.CannotBePublic, location, source.Name, target.Name, hidden.Name));
+            }
+        }
     }
 
     private static bool IsFirstPart(SyntaxNode node, List<AttributeData> attributes)
