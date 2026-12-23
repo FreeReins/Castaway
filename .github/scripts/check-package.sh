@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Checks a built Castaway package works the way a user gets it: the generator is under analyzers/dotnet/cs (not lib/,
-# which would make it a run-time reference that never runs), the package has no dependencies, and a new project that
-# installs it from the .nupkg alone builds with no warnings and maps an object both ways.
+# Checks a built Castaway package works the way a user gets it: the generator and its quick fixes are under
+# analyzers/dotnet/cs (not lib/, which would make them a run-time reference that never runs), the package has no
+# dependencies, and a new project that installs it from the .nupkg alone builds with no warnings and maps an object
+# both ways.
 # The project is made in a temporary folder outside the repository, so none of its build settings apply.
 #   .github/scripts/check-package.sh artifacts/package/Castaway.1.2.3.nupkg
 set -euo pipefail
@@ -14,6 +15,7 @@ files="$(unzip -Z1 "$nupkg")"
 
 fail() { echo "::error::$id $version: $*"; exit 1; }
 grep -qx "analyzers/dotnet/cs/$id.dll" <<<"$files" || fail "analyzers/dotnet/cs/$id.dll is missing, so the generator won't run. Check the analyzer item in the .csproj."
+grep -qx "analyzers/dotnet/cs/$id.CodeFixes.dll" <<<"$files" || fail "analyzers/dotnet/cs/$id.CodeFixes.dll is missing, so editors won't offer quick fixes. Check the CodeFixes item in the .csproj."
 if grep -q '^lib/' <<<"$files"; then fail "it has files under lib/, so projects would reference the generator at run time. Set IncludeBuildOutput to false."; fi
 if grep -q '<dependency ' <<<"$nuspec"; then fail "it has dependencies, but the generator should need none. Mark them PrivateAssets=\"all\"."; fi
 grep -q '<developmentDependency>true</developmentDependency>' <<<"$nuspec" || fail "it isn't a development dependency, so it would flow to projects that reference this one. Set DevelopmentDependency to true."

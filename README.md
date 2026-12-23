@@ -262,7 +262,18 @@ dotnet run -c Release --project src/Castaway.Benchmarks -- --filter '*'
 
 ## Diagnostics
 
-Every problem is a build error with a message that says what to do.
+Every problem is a build error with a message that says what to do. For the common ones, the editor offers a quick
+fix (Ctrl+. in Visual Studio and VS Code):
+
+| Id | Quick fix |
+|---|---|
+| CAST001 | Mark the property `[MapIgnore]`, or add it to the other type with the same type, when that type is in your code |
+| CAST002 | Remove the `[MapFrom]` |
+| CAST014 | Add the property the constructor parameter needs to the type mapped from |
+| CAST016 | Add the missing member to the enum mapped to |
+| CAST029 | Remove `required` from the property |
+
+An editor shows the generator's diagnostics after it runs again, which can wait until the file is saved.
 
 | Id | When |
 |---|---|
@@ -357,7 +368,6 @@ These aren't supported yet, most useful first:
 - Derived types: a property declared as a base class mapped by the type its value actually has
 - Methods that run before or after the generated mapping, for what attributes can't say
 - A setting to leave unmatched properties unset, per mapping, for a small DTO taken from a large entity
-- Quick fixes in the editor for the diagnostics, such as adding `[MapIgnore]` or the missing property for CAST001
 - A value to use when the source is null
 - Matching names ignoring case, or across conventions (`customer_name` to `CustomerName`)
 - Copying all of a nested object's properties onto the outer type (`Order.Customer.Name` to `OrderDto.Name`) without

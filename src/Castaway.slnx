@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="Castaway/Castaway.csproj" />
+    <Project Path="Castaway.CodeFixes/Castaway.CodeFixes.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="Castaway.Tests/Castaway.Tests.csproj" />

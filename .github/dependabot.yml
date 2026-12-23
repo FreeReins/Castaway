@@ -20,6 +20,7 @@ updates:
       # Pinned on purpose: the generator builds against the oldest Roslyn it supports (.NET 8 SDK, VS 17.8), so a
       # newer one would stop it loading in those compilers. Change it by hand, together with the README.
       - dependency-name: "Microsoft.CodeAnalysis.CSharp"
+      - dependency-name: "Microsoft.CodeAnalysis.CSharp.Workspaces"
 
   - package-ecosystem: github-actions
     directory: /

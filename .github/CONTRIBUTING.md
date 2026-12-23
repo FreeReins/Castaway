@@ -29,6 +29,9 @@ src/Castaway/
                          UpdateWriter updates nested objects in place, ProjectionWriter writes IQueryable
                          projections, SharedWriter writes the private methods of a PreserveReferences mapping,
                          MappingChecks reports what the code leaves out
+src/Castaway.CodeFixes/  quick fixes for the diagnostics, in an assembly of their own because they need Roslyn's
+                         Workspaces, which the compiler doesn't load. Castaway.csproj packs it next to the generator.
+                         A diagnostic that needs more than its location for a fix carries a FixHint in its properties.
 ```
 
 Reading happens once per type: a class with `[MapsTo]` also takes the `[assembly: MapsTo]` attributes that map from
@@ -49,6 +52,8 @@ Both outputs decide which methods exist through `PlannedMethod.For`, so they can
   intended change, run `CASTAWAY_UPDATE_EXPECTED=1 scripts/check.sh` and review the diff.
 - `BehaviourTests` compile each feature, load it and run its round trip (`Check.Run()` in `Sources.cs`).
 - `DiagnosticTests` cover every diagnostic's id, location and message.
+- `CodeFixTests` and `CodeFixEditTests` apply each quick fix in a workspace that runs the generator, compare the
+  code it writes, and check the generator has nothing left to report.
 - `CachingTests` check that unrelated edits leave the pipeline cached.
 
 ## Benchmarks

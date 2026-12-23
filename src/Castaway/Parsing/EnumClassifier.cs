@@ -114,7 +114,8 @@ internal static class EnumClassifier
             {
                 failed = true;
                 diagnostics.Add(DiagnosticInfo.Create(
-                    Diagnostics.EnumMemberMissing, location, TypeFacts.Display(to), group[0].Name, labels.From, labels.To));
+                    Diagnostics.EnumMemberMissing, location, TypeFacts.Display(to), group[0].Name, labels.From, labels.To)
+                    with { Fix = FixHint.For(to, group[0].Name) });
             }
         }
 
