@@ -8,8 +8,8 @@ You need the .NET 10 SDK.
 
 ```sh
 scripts/check.sh              # build + all tests
-scripts/check.sh --coverage   # also measures line coverage of src/ (at least 90%)
-dotnet run --project samples/Castaway.Sample
+scripts/check.sh --coverage   # also measures line coverage of src/Castaway (at least 90%)
+dotnet run --project src/Castaway.Sample
 ```
 
 ## How the generator works
@@ -45,7 +45,7 @@ Both outputs decide which methods exist through `PlannedMethod.For`, so they can
 
 ## Tests
 
-- `OutputTests` compare the generated code for each feature with `tests/Castaway.Tests/Expected/`. After an
+- `OutputTests` compare the generated code for each feature with `src/Castaway.Tests/Expected/`. After an
   intended change, run `CASTAWAY_UPDATE_EXPECTED=1 scripts/check.sh` and review the diff.
 - `BehaviourTests` compile each feature, load it and run its round trip (`Check.Run()` in `Sources.cs`).
 - `DiagnosticTests` cover every diagnostic's id, location and message.
@@ -54,7 +54,7 @@ Both outputs decide which methods exist through `PlannedMethod.For`, so they can
 ## Benchmarks
 
 ```sh
-dotnet run -c Release --project benchmarks/Castaway.Benchmarks -- --filter '*'
+dotnet run -c Release --project src/Castaway.Benchmarks -- --filter '*'
 ```
 
 Before timing anything, the benchmarks check that every mapper gives the same result. Run them before and after a
@@ -69,7 +69,7 @@ Messages are plain sentences that say what to do next. Pull request titles follo
 ## Checks on pull requests
 
 The **CI** workflow runs `scripts/check.sh --coverage` (no warnings, every test, at least 90% line coverage of
-`src/`), packs Castaway and runs `.github/scripts/check-package.sh` on the package. That script checks the generator
+`src/Castaway`), packs Castaway and runs `.github/scripts/check-package.sh` on the package. That script checks the generator
 is under `analyzers/dotnet/cs` with no dependencies, then installs the `.nupkg` into a new project and maps an object
 both ways. Run it yourself after changing the `.csproj`:
 
@@ -94,7 +94,7 @@ isn't. The release workflow reads the messages since the last tag and picks the 
 | `docs:`, `test:`, `refactor:`, `build:`, `ci:`, `chore:`, `style:`, `revert:` | none; they ship with the next release |
 
 The version exists only there. The `.csproj` says `0.0.0-dev`, so a local pack is never mistaken for a release, and
-the expected files in `tests/Castaway.Tests/Expected/` show `{version}` where the generator stamps its own.
+the expected files in `src/Castaway.Tests/Expected/` show `{version}` where the generator stamps its own.
 
 `.github/scripts/next-version.sh` prints what the next release would be. The workflow builds and tests everything,
 packs Castaway with that version and checks the package, then publishes it to NuGet and makes an immutable GitHub

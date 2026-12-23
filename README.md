@@ -81,7 +81,7 @@ var query = db.ProductEntities.ProjectToProduct(); // an IQueryable<Product>: th
 ```
 
 That's all. `ReviewEntity` gets its own `[MapsTo(typeof(Review))]`, and the generated code calls it for each
-review. [samples/](https://github.com/FreeReins/Castaway/tree/main/samples) has a complete, runnable example.
+review. [src/Castaway.Sample](https://github.com/FreeReins/Castaway/tree/main/src/Castaway.Sample) has a complete, runnable example.
 
 ### What it writes
 
@@ -257,7 +257,7 @@ version has open security advisories.
 Run them yourself:
 
 ```sh
-dotnet run -c Release --project benchmarks/Castaway.Benchmarks -- --filter '*'
+dotnet run -c Release --project src/Castaway.Benchmarks -- --filter '*'
 ```
 
 ## Diagnostics
@@ -394,7 +394,7 @@ generated code says which version wrote it in its `[GeneratedCode]` attribute.
 ## Contributing
 
 Bug reports, feature requests and pull requests are welcome. See
-[CONTRIBUTING.md](https://github.com/FreeReins/Castaway/blob/main/CONTRIBUTING.md), and run `scripts/check.sh`
+[CONTRIBUTING.md](https://github.com/FreeReins/Castaway/blob/main/.github/CONTRIBUTING.md), and run `scripts/check.sh`
 before opening a pull request.
 
 ## Support the project

@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="Castaway/Castaway.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="Castaway.Tests/Castaway.Tests.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="Castaway.Sample/Castaway.Sample.csproj" />
+    <Project Path="Castaway.Sample.Models/Castaway.Sample.Models.csproj" />
+  </Folder>
+  <Folder Name="/benchmarks/">
+    <Project Path="Castaway.Benchmarks/Castaway.Benchmarks.csproj" />
+  </Folder>
+</Solution>
