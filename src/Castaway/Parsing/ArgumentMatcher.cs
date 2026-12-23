@@ -56,13 +56,14 @@ internal static class ArgumentMatcher
             madeArguments.Add(null);
             if (request is null && !reported)
             {
+                var name = property?.Name ?? Capitalized(parameter.Name);
                 diagnostics.Add(DiagnosticInfo.Create(
                     Diagnostics.UnmatchedParameter,
                     MemberClassifier.LocationOf(parameter, location),
                     toType.Name,
                     parameter.Name,
                     fromType.Name,
-                    property?.Name ?? Capitalized(parameter.Name)));
+                    name) with { Fix = FixHint.For(fromType, name) });
             }
 
             result.Add(request);

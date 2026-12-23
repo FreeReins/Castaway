@@ -226,7 +226,8 @@ internal sealed class PropertyLinker
             if (!linked.Contains(property) && !rules.IsUnlinked(property) && TypeFacts.CanWrite(property, compilation))
             {
                 diagnostics.Add(DiagnosticInfo.Create(
-                    Diagnostics.UnmatchedProperty, MemberClassifier.LocationOf(property, location), owner.Name, property.Name, other.Name));
+                    Diagnostics.UnmatchedProperty, MemberClassifier.LocationOf(property, location), owner.Name, property.Name, other.Name)
+                    with { Fix = FixHint.For(other, property.Name) });
             }
         }
     }
