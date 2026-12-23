@@ -25,5 +25,5 @@ dotnet_style_namespace_match_folder = true
 dotnet_diagnostic.IDE0130.severity = error
 
 # Expected generator output is compared as text, never compiled into the test project.
-[tests/Castaway.Tests/Expected/*.cs]
+[Castaway.Tests/Expected/*.cs]
 generated_code = true

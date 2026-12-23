@@ -10,7 +10,7 @@
     <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
-    <ProjectReference Include="../../src/Castaway/Castaway.csproj" />
+    <ProjectReference Include="../Castaway/Castaway.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- netstandard.dll, so tests can prove the generated code compiles for netstandard2.0. Downloaded, not referenced. -->

@@ -1,10 +1,10 @@
-# Checks every pull request: the build (no warnings), every test, line coverage of src/ (at least 90%), and the NuGet
+# Checks every pull request: the build (no warnings), every test, line coverage of src/Castaway (at least 90%), and the NuGet
 # package, installed into a new project from the .nupkg (.github/scripts/check-package.sh). The "checks" job passes
 # only when all of them do; it is the check the main branch ruleset requires, so Dependabot's auto-merge waits for it
 # (see CONTRIBUTING.md, Releases).
 # The "changes" job skips the build when the pull request can't affect it: one that only changes Markdown (other than
 # README.md, which is the package's page), workflows or agent files. A skipped check still counts as passed, so a pull
-# request that only edits CONTRIBUTING.md isn't held up.
+# request that only edits .github/CONTRIBUTING.md isn't held up.
 name: CI
 
 on:

@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Castaway is a C# source generator that writes object-mapping code at compile time. Read [README.md](README.md) for
-what it does and [CONTRIBUTING.md](CONTRIBUTING.md) for how the code is laid out.
+what it does and [CONTRIBUTING.md](.github/CONTRIBUTING.md) for how the code is laid out.
 
 ## Check your work
 
@@ -9,11 +9,11 @@ what it does and [CONTRIBUTING.md](CONTRIBUTING.md) for how the code is laid out
 scripts/check.sh                 # build + all tests: one line when clean, only the problems otherwise
 scripts/check.sh OutputTests     # build + one test class
 scripts/check.sh --build         # build only
-scripts/check.sh --coverage      # build + tests + line coverage of src/ (must be at least 90%)
+scripts/check.sh --coverage      # build + tests + line coverage of src/Castaway (must be at least 90%)
 ```
 
 A change is done when the build has no warnings and the tests pass. After changing what the generator writes, run
-`CASTAWAY_UPDATE_EXPECTED=1 scripts/check.sh`, then read the diff of `tests/Castaway.Tests/Expected/` before
+`CASTAWAY_UPDATE_EXPECTED=1 scripts/check.sh`, then read the diff of `src/Castaway.Tests/Expected/` before
 keeping it.
 
 ## Rules the code doesn't make obvious
